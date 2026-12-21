@@ -37,8 +37,14 @@ plt.rcParams.update({"figure.dpi": 110, "axes.spines.top": False, "axes.spines.r
                      "grid.color": "#e5e7eb", "grid.linewidth": 0.6, "axes.axisbelow": True, "font.size": 10})
 ACCENT, GREY, INK = "#c2410c", "#9ca3af", "#1f2328"
 os.makedirs("figures", exist_ok=True)
-import logging   # route LightGBM's native log through Python and hide its harmless note that breed/state codes are sparse integers
-_lgb_log = logging.getLogger("lightgbm_native"); _lgb_log.setLevel(logging.WARNING); lgb.register_logger(_lgb_log)
+import contextlib, io, sys
+@contextlib.contextmanager
+def quiet_lgb():   # hides LightGBM's harmless note that breed and state codes are sparse integers (printed from C++ or Python)
+    sys.stdout.flush(); saved, null = os.dup(1), os.open(os.devnull, os.O_WRONLY); os.dup2(null, 1)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()): yield
+    finally:
+        os.dup2(saved, 1); os.close(saved); os.close(null)
 def show(name):
     plt.tight_layout(); plt.savefig(f"figures/{name}.png", dpi=150); plt.show()
 
@@ -181,7 +187,7 @@ params = dict(objective="multiclass", num_class=5, learning_rate=0.03, num_leave
 def oof_pred(cols):
     o = np.zeros((len(X), 5))
     for a, b in folds:
-        m = lgb.train(params, lgb.Dataset(X.iloc[a][cols], y[a], categorical_feature=[c for c in CAT if c in cols], params={"verbose": -1}), 110)
+        with quiet_lgb(): m = lgb.train(params, lgb.Dataset(X.iloc[a][cols], y[a], categorical_feature=[c for c in CAT if c in cols]), 110)
         o[b] = m.predict(X.iloc[b][cols])
     return o
 def qwk(o):
@@ -321,7 +327,7 @@ The last cell prints every number quoted in the app, the write-up and the video,
 
 code(r"""
 import hashlib, gzip
-final = lgb.train(params, lgb.Dataset(X, y, categorical_feature=CAT, params={"verbose": -1}), 110)
+with quiet_lgb(): final = lgb.train(params, lgb.Dataset(X, y, categorical_feature=CAT), 110)
 def slim(n):
     if "leaf_value" in n: return {"v": n["leaf_value"]}
     node = {"f": n["split_feature"], "l": slim(n["left_child"]), "r": slim(n["right_child"]), "dl": n["default_left"], "mt": n["missing_type"]}
@@ -369,8 +375,8 @@ and the replay are observational; the rollout plan randomises matching to measur
 
 
 def build(out_dir="kernels/until-home", slug="until-home"):
-    nb = {"cells": [{"cell_type": t, "metadata": {}, "source": s.splitlines(keepends=True), **({"outputs": [], "execution_count": None} if t == "code" else {})}
-                    for t, s in CELLS],
+    nb = {"cells": [{"id": f"cell-{i:02d}", "cell_type": t, "metadata": {}, "source": s.splitlines(keepends=True),
+                     **({"outputs": [], "execution_count": None} if t == "code" else {})} for i, (t, s) in enumerate(CELLS)],
           "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}}, "nbformat": 4, "nbformat_minor": 5}
     os.makedirs(out_dir, exist_ok=True)
     json.dump(nb, open(f"{out_dir}/{slug}.ipynb", "w", encoding="utf-8"), indent=1)
