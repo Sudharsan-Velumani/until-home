@@ -55,8 +55,8 @@ export function careBudget(pet, careDays) {
 /** Goal plausibility for the trust check: requested goal vs estimated need. */
 export function goalCheck(requested, estimated, hasVetQuote) {
   const ratio = requested / Math.max(1, estimated);
-  if (ratio <= 1.5) return { level: "ok", ratio, text: "Goal is in line with the estimated need." };
-  if (hasVetQuote) return { level: "ok", ratio, text: "Goal is above the estimate but backed by an uploaded vet quote." };
-  if (ratio <= 3) return { level: "review", ratio, text: `Goal is ${ratio.toFixed(1)}x the estimated need: add a vet quote or it will be reviewed.` };
-  return { level: "hold", ratio, text: `Goal is ${ratio.toFixed(1)}x the estimated need: held for review until a vet quote is added.` };
+  if (ratio <= 1.5) return { level: "ok", key: "g.ok", ratio, text: "Goal is in line with the estimated need." };
+  if (hasVetQuote) return { level: "ok", key: "g.okQuote", ratio, text: "Goal is above the estimate but backed by an uploaded vet quote." };
+  if (ratio <= 3) return { level: "review", key: "g.review", ratio, text: `Goal is ${ratio.toFixed(1)}x the estimated need: add a vet quote or it will be reviewed.` };
+  return { level: "hold", key: "g.hold", ratio, text: `Goal is ${ratio.toFixed(1)}x the estimated need: held for review until a vet quote is added.` };
 }

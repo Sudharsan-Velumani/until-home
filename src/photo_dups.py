@@ -14,6 +14,7 @@ usage: python photo_dups.py
 import glob
 import json
 import os
+import sys
 import time
 from multiprocessing import Pool
 
@@ -89,7 +90,9 @@ bad = int((ph.hex == "").sum())
 ph = ph[ph.hex != ""].reset_index(drop=True)
 ph["h"] = [int(x, 16) for x in ph.hex]
 log(f"hashed {len(ph)} (unreadable {bad}); median size {int(ph.w.median())}x{int(ph.hgt.median())}")
-ph[["file", "PetID", "RescuerID", "w", "hgt", "hex"]].to_csv("phash_PRIVATE.csv", index=False)
+PUBLIC = "--public" in sys.argv   # public runs write only aggregate results (no photos, IDs or hashes)
+if not PUBLIC:
+    ph[["file", "PetID", "RescuerID", "w", "hgt", "hex"]].to_csv("phash_PRIVATE.csv", index=False)
 
 # --- all pairs within distance <= 12 -------------------------------------------------------
 H = np.array(list(ph.h), dtype=np.uint64)
@@ -121,7 +124,8 @@ for t in [0, 2, 4, 6, 8, 10, 12]:
         "share_of_pets_in_cross_rescuer_pairs": round(len(pets_cross) / ph.PetID.nunique(), 5),
         "rescuers_in_cross_rescuer_pairs": len(resc_cross)}
     log("d <=", t, summary["pairs_by_distance"][t])
-pairs.to_csv("pairs_d12_PRIVATE.csv.gz", index=False)
+if not PUBLIC:
+    pairs.to_csv("pairs_d12_PRIVATE.csv.gz", index=False)
 
 # --- contact sheet of cross-rescuer pairs (private check) ----------------------------------
 cross = pairs[(pairs.relation == "different rescuers")]
@@ -129,7 +133,7 @@ sheet_rows = []
 for lo, hi in [(0, 0), (1, 4), (5, 8), (9, 12)]:
     sub = cross[(cross.d >= lo) & (cross.d <= hi)]
     sheet_rows += [(lo, hi, r) for r in sub.sample(min(6, len(sub)), random_state=0).itertuples()]
-if sheet_rows:
+if sheet_rows and not PUBLIC:
     tw = 160
     sheet = Image.new("RGB", (2 * tw + 10, len(sheet_rows) * (tw + 18)), "white")
     dr = ImageDraw.Draw(sheet)

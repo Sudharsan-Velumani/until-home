@@ -10,6 +10,7 @@
 body { margin: 0; }
 a { color: var(--brand); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+main:focus, main:focus-visible { outline: none; }  /* main gets programmatic focus on route change */
 .demo-banner { background: #1f2328; color: #fff; font-size: .82rem; padding: .35rem 1rem; text-align: center; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
   padding: .8rem 1.2rem; background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }

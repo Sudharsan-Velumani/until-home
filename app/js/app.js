@@ -1,11 +1,11 @@
 import * as store from "./store.js?v=72d90a84";
-import { assess, needScore, riskPercentile, loadWaitModel, getLabels, predictWait } from "./assess.js?v=1b71d12c";
-import { analysePhoto, photoTips, loadPhotoModel, cosine, EMBED_MATCH } from "./photo.js?v=73546352";
+import { assess, needScore, riskPercentile, loadWaitModel, getLabels, predictWait } from "./assess.js?v=32d741ea";
+import { analysePhoto, photoTips, loadPhotoModel, cosine, EMBED_MATCH } from "./photo.js?v=6b2d1d48";
 import { hamming, PHASH_MATCH_MAX_DISTANCE } from "./phash.js?v=0c70a70a";
-import { careBudget, goalCheck } from "./budget.js?v=bf25ba94";
+import { careBudget, goalCheck } from "./budget.js?v=32b1b41b";
 import { give, RULES } from "./payments.js?v=4d0c89b9";
 import { DEFAULTS as COST_DEFAULTS, model as costModel } from "./costs.js?v=3fcd6c0d";
-import { t, itemText, LANGS, getLang, setLang } from "./i18n.js?v=343c1c14";
+import { t, tEn, itemText, LANGS, getLang, setLang } from "./i18n.js?v=d7248bce";
 
 const view = document.getElementById("view");
 const modal = document.getElementById("modal");
@@ -177,44 +177,47 @@ function checkout(c, { amount, kind, days = [], itemKey = null }) {
 async function newCampaign() {
   const { labels } = await loadWaitModel();
   const st = { photos: [], step: 1 };
-  view.innerHTML = `<h1>Start a care campaign</h1>
-    <p class="muted">For rescuers: add photos and the listing details. Everything is analysed in your browser.</p>
-    <div class="steps"><span class="on">1 Photos</span><span>2 Details</span><span>3 Prediction &amp; budget</span><span>4 Trust check</span></div>
-    <div class="drop"><p><b>Add 1-5 photos</b> of the animal</p><input type="file" id="files" accept="image/*" multiple aria-label="Choose photos">
-      <p class="small muted" id="mstatus">The photo model (21 MB) loads once and is cached.</p></div>
+  const opt = (vals, names, sel) => vals.map((v, i) => `<option value="${v}" ${v === sel ? "selected" : ""}>${esc(names[i])}</option>`).join("");
+  const colours = t("f.colors");
+  view.innerHTML = `<h1>${t("w.h1")}</h1>
+    <p class="muted">${t("w.lead")}</p>
+    <div class="steps">${t("w.steps").map((s, i) => `<span class="${i ? "" : "on"}">${esc(s)}</span>`).join("")}</div>
+    <div class="drop"><p>${t("w.add")}</p><input type="file" id="files" accept="image/*" multiple aria-label="${t("w.choose")}">
+      <p class="small muted" id="mstatus">${t("w.modelNote")}</p></div>
     <div class="thumbs" id="thumbs"></div>
     <form class="listing" id="form" style="margin-top:1.2rem">
-      <label>Name<input name="name" required value=""></label>
-      <label>Species<select name="type"><option value="cat">Cat</option><option value="dog">Dog</option></select></label>
-      <label>Age (months)<input name="ageMonths" type="number" min="0" max="240" value="6" required></label>
-      <label>Sex<select name="gender"><option value="1">Male</option><option value="2">Female</option><option value="3">Group (mixed)</option></select></label>
-      <label>Breed<select name="breed1"></select></label>
-      <label>Main colour<select name="color1">${labels.colors.map(([i, n]) => `<option value="${i}">${n}</option>`).join("")}</select></label>
-      <label>Size when grown<select name="size"><option value="1">Small</option><option value="2" selected>Medium</option><option value="3">Large</option><option value="4">Extra large</option></select></label>
-      <label>Fur<select name="fur"><option value="1">Short</option><option value="2">Medium</option><option value="3">Long</option></select></label>
-      ${["vaccinated", "dewormed", "sterilised"].map(k => `<label>${k[0].toUpperCase() + k.slice(1)}<select name="${k}"><option value="no">No</option><option value="yes">Yes</option><option value="unsure">Not sure</option></select></label>`).join("")}
-      <label>Health<select name="health"><option value="healthy">Healthy</option><option value="minor">Minor injury</option><option value="serious">Serious injury</option></select></label>
-      <label>How many animals in this listing<input name="quantity" type="number" min="1" max="20" value="1"></label>
-      <label>Adoption fee (RM)<input name="fee" type="number" min="0" value="0"></label>
-      <label>State<select name="state">${labels.states.map(([i, n]) => `<option value="${i}" ${n === "Selangor" ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-      <label>Your listings on PetFinder.my so far<input name="rescuerListings" type="number" min="1" value="1"></label>
-      <label class="wide">Description<textarea name="story" rows="4" placeholder="Where you found them, personality, health, what they need"></textarea></label>
-      <label class="wide">Fundraising goal (RM, optional: leave empty to use the estimate)<input name="goal" type="number" min="0"></label>
-      <label class="wide"><span><input type="checkbox" name="vetQuote"> I can upload a vet quote for the goal (simulated)</span></label>
-      <div class="wide"><button class="btn" type="submit">Predict wait and build the budget</button></div>
+      <label>${t("f.name")}<input name="name" required value=""></label>
+      <label>${t("f.species")}<select name="type">${opt(["cat", "dog"], [t("cat"), t("dog")], "cat")}</select></label>
+      <label>${t("f.age")}<input name="ageMonths" type="number" min="0" max="240" value="6" required></label>
+      <label>${t("f.sex")}<select name="gender">${opt(["1", "2", "3"], [t("male"), t("female"), t("f.group")], "1")}</select></label>
+      <label>${t("f.breed")}<select name="breed1"></select></label>
+      <label>${t("f.colour")}<select name="color1">${labels.colors.map(([i, n]) => `<option value="${i}">${esc(colours[i - 1] || n)}</option>`).join("")}</select></label>
+      <label>${t("f.size")}<select name="size">${opt(["1", "2", "3", "4"], t("f.sizes"), "2")}</select></label>
+      <label>${t("f.fur")}<select name="fur">${opt(["1", "2", "3"], t("f.furs"), "1")}</select></label>
+      ${[["vaccinated", "f.vacc"], ["dewormed", "f.dew"], ["sterilised", "f.ster"]].map(([k, lk]) => `<label>${t(lk)}<select name="${k}">${opt(["no", "yes", "unsure"], t("f.opts"), "no")}</select></label>`).join("")}
+      <label>${t("f.health")}<select name="health">${opt(["healthy", "minor", "serious"], t("f.healths"), "healthy")}</select></label>
+      <label>${t("f.qty")}<input name="quantity" type="number" min="1" max="20" value="1"></label>
+      <label>${t("f.fee")}<input name="fee" type="number" min="0" value="0"></label>
+      <label>${t("f.state")}<select name="state">${labels.states.map(([i, n]) => `<option value="${i}" ${n === "Selangor" ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label>${t("f.listings")}<input name="rescuerListings" type="number" min="1" value="1"></label>
+      <label class="wide">${t("f.desc")}<textarea name="story" rows="4" placeholder="${esc(t("f.descPh"))}"></textarea></label>
+      <label class="wide">${t("f.goal")}<input name="goal" type="number" min="0"></label>
+      <label class="wide"><span><input type="checkbox" name="vetQuote"> ${t("f.vetq")}</span></label>
+      <div class="wide"><button class="btn" type="submit">${t("f.submit")}</button></div>
     </form>
     <div id="result"></div>`;
   const form = document.getElementById("form");
-  const setBreeds = () => { const t = form.type.value; form.breed1.innerHTML = labels.breeds[t].map(([i, n]) => `<option value="${i}" ${(t === "cat" ? i === 266 : i === 307) ? "selected" : ""}>${n}</option>`).join("") + (t === "dog" ? "" : ""); };
+  const setBreeds = () => { const ty = form.type.value; form.breed1.innerHTML = labels.breeds[ty].map(([i, n]) => `<option value="${i}" ${(ty === "cat" ? i === 266 : i === 307) ? "selected" : ""}>${n}</option>`).join(""); };
   if (!labels.breeds.dog.some(b => b[0] === 307)) labels.breeds.dog.unshift([307, "Mixed Breed"]);
   setBreeds(); form.type.onchange = setBreeds;
-  loadPhotoModel(m => { document.getElementById("mstatus").textContent = m; }).catch(() => { document.getElementById("mstatus").textContent = "Photo model unavailable; predictions will run without the photo."; });
+  const mstatus = msg => { const el = document.getElementById("mstatus"); if (el) el.textContent = msg; };
+  loadPhotoModel(m => mstatus(/ready/i.test(m) ? t("w.modelReady") : t("w.modelLoading"))).catch(() => mstatus(t("w.modelFail")));
 
   document.getElementById("files").onchange = async e => {
     const files = [...e.target.files].slice(0, 5);
     st.photos = [];
-    const th = document.getElementById("thumbs"); th.innerHTML = files.map((_, i) => `<div class="card" id="ph${i}"><div class="photo placeholder">⏳</div><div class="body small">Analysing...</div></div>`).join("");
-    for (const [i, f] of files.entries()) {
+    const th = document.getElementById("thumbs"); th.innerHTML = files.map((_, i) => `<div class="card" id="ph${i}"><div class="photo placeholder">⏳</div><div class="body small">${t("th.analysing")}</div></div>`).join("");
+    for (const f of files) {
       const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
       const img = await loadImg(url);
       let an = null; try { an = await analysePhoto(img); } catch (err) { console.warn(err); }
@@ -223,12 +226,13 @@ async function newCampaign() {
     renderThumbs();
   };
   function shrink(img) { const s = Math.min(1, 640 / Math.max(img.naturalWidth, img.naturalHeight)); const cv = document.createElement("canvas"); cv.width = img.naturalWidth * s; cv.height = img.naturalHeight * s; cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); return cv.toDataURL("image/jpeg", 0.85); }
+  const tipText = tp => t("tip." + tp.key, { sp: t("sp." + tp.sp), species: t("sp." + tp.species) });
   function renderThumbs() {
     const best = st.photos.reduce((bi, p, i, arr) => (p.an && (!arr[bi].an || p.an.appeal - (p.an.flags.Blur > .5 ? 15 : 0) > arr[bi].an.appeal - (arr[bi].an.flags.Blur > .5 ? 15 : 0)) ? i : bi), 0);
     st.cover = best;
-    document.getElementById("thumbs").innerHTML = st.photos.map((p, i) => `<div class="card ${i === best ? "cover" : ""}"><img class="photo" src="${p.url}" alt="Photo ${i + 1}">
-      <div class="body small">${i === best ? "<b>✔ Suggested cover</b><br>" : ""}${p.an ? `Appeal ${Math.round(p.an.appeal)}/100 · ${p.an.ms} ms
-      <ul class="tips" style="padding-left:1rem;margin:.3rem 0">${photoTips(p.an, form.type.value).map(t => `<li class="tip-${t.level}">${esc(t.text)}</li>`).join("")}</ul>` : "Not analysed"}</div></div>`).join("");
+    document.getElementById("thumbs").innerHTML = st.photos.map((p, i) => `<div class="card ${i === best ? "cover" : ""}"><img class="photo" src="${p.url}" alt="${t("th.alt", { n: i + 1 })}">
+      <div class="body small">${i === best ? `<b>${t("th.cover")}</b><br>` : ""}${p.an ? `${t("th.appeal", { n: Math.round(p.an.appeal), ms: p.an.ms })}
+      <ul class="tips" style="padding-left:1rem;margin:.3rem 0">${photoTips(p.an, form.type.value).map(tp => `<li class="tip-${tp.level}">${esc(tipText(tp))}</li>`).join("")}</ul>` : t("th.none")}</div></div>`).join("");
   }
 
   form.onsubmit = async e => {
@@ -241,23 +245,24 @@ async function newCampaign() {
     const w = await predictWait(pet, +fd.rescuerListings, appeal);
     const budget = careBudget(pet, w.careDays);
     const goal = +fd.goal || budget.total, gc = goalCheck(goal, budget.total, !!fd.vetQuote);
+    const gcVars = { r: gc.ratio.toFixed(1) };
     const trust = await trustCheck(st.photos, pet.type);
-    const verdict = trust.some(t => t.level === "hold") || gc.level === "hold" ? "hold" : trust.some(t => t.level === "review") || gc.level === "review" ? "review" : "ok";
+    const verdict = trust.some(x => x.level === "hold") || gc.level === "hold" ? "hold" : trust.some(x => x.level === "review") || gc.level === "review" ? "review" : "ok";
     const res = document.getElementById("result");
-    res.innerHTML = `<h2>Prediction for ${esc(pet.name || "this animal")}</h2>${distBar(w.p)}
-      <p>Most likely adopted <b>${w.likely}</b>; chance of waiting more than 100 days <b>${pct(w.pLong)}</b>
-      (higher than about ${riskPercentile(w.pLong)}% of PetFinder listings).${appeal ? ` Cover photo appeal ${Math.round(appeal)}/100.` : " No photo: adding a good photo usually shortens the wait."}</p>
+    res.innerHTML = `<h2>${t("r.h", { name: esc(pet.name || t("r.thisAnimal")) })}</h2>${distBar(w.p)}
+      <p>${t("r.line", { likely: t("likely")[w.likelyIdx], p: pct(w.pLong), pc: riskPercentile(w.pLong) })}${appeal ? t("r.appeal", { n: Math.round(appeal) }) : t("r.noPhoto")}</p>
       ${await whatIf(pet, +fd.rescuerListings, appeal, w.pLong)}
-      <h2>Care budget</h2><table class="items">${budget.items.map(it => `<tr><td>${esc(it.label)}<div class="small muted">${esc(it.note)}</div></td><td class="amt">${rm(it.amount)}</td></tr>`).join("")}
-      <tr><td><b>Estimated need</b></td><td class="amt">${rm(budget.total)}</td></tr><tr><td><b>Your goal</b></td><td class="amt">${rm(goal)}</td></tr></table>
-      <div class="notice ${gc.level === "ok" ? "ok" : gc.level === "review" ? "warn" : "bad"}">${esc(gc.text)}</div>
-      <h2>Trust check</h2>${trust.map(t => `<div class="notice ${t.level === "ok" ? "ok" : t.level === "review" ? "warn" : "bad"}">${esc(t.text)}</div>`).join("")}
-      <button class="btn" id="publish">${verdict === "ok" ? "Publish campaign" : "Submit for review"}</button>`;
+      <h2>${t("r.budget")}</h2><table class="items">${budget.items.map(it => { const tx = itemText(it, rm2); return `<tr><td>${esc(tx.label)}<div class="small muted">${esc(tx.note)}</div></td><td class="amt">${rm(it.amount)}</td></tr>`; }).join("")}
+      <tr><td><b>${t("r.need")}</b></td><td class="amt">${rm(budget.total)}</td></tr><tr><td><b>${t("r.goal")}</b></td><td class="amt">${rm(goal)}</td></tr></table>
+      <div class="notice ${gc.level === "ok" ? "ok" : gc.level === "review" ? "warn" : "bad"}">${esc(t(gc.key, gcVars))}</div>
+      <h2>${t("r.trust")}</h2>${trust.map(x => `<div class="notice ${x.level === "ok" ? "ok" : x.level === "review" ? "warn" : "bad"}">${esc(t(x.key, x.vars))}</div>`).join("")}
+      <button class="btn" id="publish">${verdict === "ok" ? t("r.publish") : t("r.submitReview")}</button>`;
     document.getElementById("publish").onclick = () => {
       const id = (pet.name || "pet").toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString(36);
       store.addCampaign({ ...pet, id, rescuer: "r_you", createdAt: Date.now(), status: verdict === "ok" ? "live" : "review", goal,
         photoData: cover ? cover.url : null, analysis: cover ? cover.an : null, gifts: [], claimedDays: [], fundedItems: [], adoptedAt: null,
-        trust: trust.filter(t => t.level !== "ok").map(t => t.text).concat(gc.level === "ok" ? [] : [gc.text]) });
+        // the staff review queue stays in English
+        trust: trust.filter(x => x.level !== "ok").map(x => tEn(x.key, x.vars)).concat(gc.level === "ok" ? [] : [tEn(gc.key, gcVars)]) });
       store.load().rescuers.r_you = { id: "r_you", name: "You (demo rescuer)", listings: +fd.rescuerListings, verified: false };
       store.save();
       location.hash = "#/pet/" + id;
@@ -267,30 +272,25 @@ async function newCampaign() {
 }
 
 // Advice uses only what held up when comparing listings by the SAME rescuer (rescuer fixed effects,
-// 9,000+ listings; see impact_analysis.py): photo appeal and having a photo at all. Longer descriptions and
-// vaccination showed no reliable link with wait time within rescuers, so we do not promise it.
+// 11,210 listings; see impact_analysis.py): photo appeal, having a photo at all, and the adoption fee. Longer descriptions
+// and vaccination showed no reliable link with wait time within rescuers, so we do not promise it.
 const EVIDENCE = { appealPer10: 7.4, appealPer10Se: 0.8, noPhoto: 10.3, noPhotoSe: 4.2, fee: 5.5, feeSe: 2.0 };
 async function whatIf(pet, listings, appeal, base) {
-  const out = [];
-  if (appeal == null) out.push(`<li><b>Add a photo.</b> Among listings by the same rescuer, listings without a photo were
-    ${EVIDENCE.noPhoto} percentage points (±${(1.96 * EVIDENCE.noPhotoSe).toFixed(0)}) more likely to wait over 100 days.</li>`);
+  const out = [], ci = se => (1.96 * se).toFixed(se < 1 ? 1 : 0);
+  if (appeal == null) out.push(`<li>${t("wi.photo", { pp: EVIDENCE.noPhoto, ci: ci(EVIDENCE.noPhotoSe) })}</li>`);
   else if (appeal < 50) {
-    const w = await predictWait(pet, listings, Math.min(100, appeal + 10));
-    out.push(`<li><b>A better cover photo is the strongest lever we found.</b> Among listings by the same rescuer, each +10 points of
-      photo appeal went with ${EVIDENCE.appealPer10} points (±${(1.96 * EVIDENCE.appealPer10Se).toFixed(1)}) lower risk of a 100+ day wait.
-      For this listing the model gives ${pct(base)} → ${pct(w.pLong)} if the cover scored ${Math.round(Math.min(100, appeal + 10))}. Follow the photo tips above.</li>`);
+    const s = Math.round(Math.min(100, appeal + 10)), w = await predictWait(pet, listings, s);
+    out.push(`<li>${t("wi.better", { pp: EVIDENCE.appealPer10, ci: ci(EVIDENCE.appealPer10Se), a: pct(base), b: pct(w.pLong), s })}</li>`);
   }
-  if (pet.fee > 0) out.push(`<li><b>Consider waiving the fee.</b> Among listings by the same rescuer, listings that charged a fee were
-    ${EVIDENCE.fee} percentage points (±${(1.96 * EVIDENCE.feeSe).toFixed(0)}) more likely to wait over 100 days.</li>`);
-  out.push(`<li class="muted">Description length, vaccination and naming showed no reliable effect on wait time once we compared
-    listings by the same rescuer. Vaccination still matters for the animal's health, so it stays in the care budget.</li>`);
-  return `<p class="small"><b>What helps, according to past PetFinder.my listings:</b></p><ul class="small">${out.join("")}</ul>
-    <p class="small muted">Observational data: these are associations after removing differences between rescuers, not guaranteed effects.</p>`;
+  if (pet.fee > 0) out.push(`<li>${t("wi.fee", { pp: EVIDENCE.fee, ci: ci(EVIDENCE.feeSe) })}</li>`);
+  out.push(`<li class="muted">${t("wi.none")}</li>`);
+  return `<p class="small"><b>${t("wi.head")}</b></p><ul class="small">${out.join("")}</ul>
+    <p class="small muted">${t("wi.note")}</p>`;
 }
 
 async function trustCheck(photos, species) {
   const out = [];
-  if (!photos.length) return [{ level: "review", text: "No photo. Campaigns need at least one photo of the animal." }];
+  if (!photos.length) return [{ level: "review", key: "tr.noPhoto", vars: {} }];
   const others = [];
   for (const c of store.campaigns()) { try { await ensureAssessed(c); } catch {} if (c.analysis) others.push(c); }
   for (const [i, p] of photos.entries()) {
@@ -300,11 +300,11 @@ async function trustCheck(photos, species) {
       const d = hamming(p.an.phash, c.analysis.phash), s = cosine(p.an.embedding, c.analysis.embedding);
       if (d <= PHASH_MATCH_MAX_DISTANCE || s >= EMBED_MATCH) if (!best || s > best.s) best = { c, d, s };
     }
-    if (best) out.push({ level: "hold", text: `Photo ${i + 1} matches a photo in "${best.c.name}" by another rescuer (similarity ${best.s.toFixed(2)}, hash distance ${best.d}). Held for review: reused photos are a common sign of fake rescue appeals.` });
+    if (best) out.push({ level: "hold", key: "tr.match", vars: { i: i + 1, name: best.c.name, s: best.s.toFixed(2), d: best.d } });
     const conf = Math.max(p.an.pCat, 1 - p.an.pCat), sp = p.an.pCat > 0.5 ? "cat" : "dog";
-    if (conf > 0.9 && sp !== species) out.push({ level: "review", text: `Photo ${i + 1} looks like a ${sp}, but the listing says ${species}.` });
+    if (conf > 0.9 && sp !== species) out.push({ level: "review", key: "tr.species", vars: { i: i + 1, sp: t("sp." + sp), species: t("sp." + species) } });
   }
-  if (!out.length) out.push({ level: "ok", text: `No reused photos found among ${others.length} campaigns (perceptual hash + image similarity).` });
+  if (!out.length) out.push({ level: "ok", key: "tr.ok", vars: { n: others.length } });
   return out;
 }
 

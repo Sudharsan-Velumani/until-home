@@ -53,18 +53,18 @@ export async function analysePhoto(img) {
 /** Plain-language tips, using only flags with validated AUC >= 0.85 (see notebook). */
 export function photoTips(a, species) {
   const tips = [], f = a.flags;
-  if (f.Blur > 0.5) tips.push({ level: "fix", text: "Looks blurry. Retake in good light and hold still." });
-  if (f.Collage > 0.5) tips.push({ level: "fix", text: "Collages get fewer views. Use one clear photo as the cover." });
-  if (f.Info > 0.5) tips.push({ level: "fix", text: "Text or a poster in the photo. Put details in the description instead." });
-  if (f.Face < 0.5) tips.push({ level: "fix", text: "The face isn't clearly visible. Show the face, eyes towards the camera." });
-  if (f.Near < 0.5) tips.push({ level: "tip", text: "Get closer so the animal fills most of the frame." });
-  if (f.Occlusion > 0.5) tips.push({ level: "tip", text: "Something blocks the view (bars, hands). Try an unobstructed shot." });
-  if (f.Human > 0.5) tips.push({ level: "info", text: "A person is in the photo; fine, but keep the animal the focus." });
-  if (f.Group > 0.5) tips.push({ level: "info", text: "Several animals in one photo; add a solo photo of each." });
+  if (f.Blur > 0.5) tips.push({ level: "fix", key: "blur", text: "Looks blurry. Retake in good light and hold still." });
+  if (f.Collage > 0.5) tips.push({ level: "fix", key: "collage", text: "Collages get fewer views. Use one clear photo as the cover." });
+  if (f.Info > 0.5) tips.push({ level: "fix", key: "info", text: "Text or a poster in the photo. Put details in the description instead." });
+  if (f.Face < 0.5) tips.push({ level: "fix", key: "face", text: "The face isn't clearly visible. Show the face, eyes towards the camera." });
+  if (f.Near < 0.5) tips.push({ level: "tip", key: "near", text: "Get closer so the animal fills most of the frame." });
+  if (f.Occlusion > 0.5) tips.push({ level: "tip", key: "occl", text: "Something blocks the view (bars, hands). Try an unobstructed shot." });
+  if (f.Human > 0.5) tips.push({ level: "info", key: "human", text: "A person is in the photo; fine, but keep the animal the focus." });
+  if (f.Group > 0.5) tips.push({ level: "info", key: "group", text: "Several animals in one photo; add a solo photo of each." });
   const sp = a.pCat > 0.5 ? "cat" : "dog", conf = Math.max(a.pCat, 1 - a.pCat);
   if (species && conf > 0.9 && sp !== species)
-    tips.push({ level: "fix", text: `This looks like a ${sp}, but the listing says ${species}. Check the photo.` });
-  if (!tips.some(t => t.level === "fix")) tips.unshift({ level: "good", text: "Good cover photo." });
+    tips.push({ level: "fix", key: "species", sp, species, text: `This looks like a ${sp}, but the listing says ${species}. Check the photo.` });
+  if (!tips.some(t => t.level === "fix")) tips.unshift({ level: "good", key: "good", text: "Good cover photo." });
   return tips;
 }
 

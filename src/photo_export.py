@@ -55,9 +55,48 @@ def find_dir(name):
 
 
 PAW, ADO = find_dir("petfinder-pawpularity-score"), find_dir("petfinder-adoption-prediction")
-fdir = os.path.dirname(find(f"feats/{BB}_paw.npy"))
-E = {k: np.load(f"{fdir}/{BB}_{k}.npy").astype(np.float32) for k in ["paw", "adtr", "adte"]}
-ids = {k: np.load(f"{fdir}/{k}_ids.npy") for k in ["paw", "adtr", "adte"]}
+PUBLIC = "--public" in sys.argv
+if not PUBLIC:   # private run: reuse the DINOv2 features saved by the backbone benchmark (pf-photo-b)
+    fdir = os.path.dirname(find(f"feats/{BB}_paw.npy"))
+    E = {k: np.load(f"{fdir}/{BB}_{k}.npy").astype(np.float32) for k in ["paw", "adtr", "adte"]}
+    ids = {k: np.load(f"{fdir}/{k}_ids.npy") for k in ["paw", "adtr", "adte"]}
+    RIDGE_ALPHA = float(json.load(open(find("photo_bench.json")))[BB]["pawpularity"]["ridge_alpha_median"])
+else:            # public run: self-contained; features are computed here (CPU) and never written to disk
+    from concurrent.futures import ThreadPoolExecutor
+    RIDGE_ALPHA = 3162.2776601683795   # median CV-chosen alpha in the backbone benchmark (photo_bench.py)
+    _p, _r = pd.read_csv(f"{PAW}/train.csv"), pd.read_csv(f"{ADO}/train/train.csv")
+    _e = pd.read_csv(f"{ADO}/test/test.csv")
+    _r, _e = _r[_r.PhotoAmt > 0], _e[_e.PhotoAmt > 0]
+    ids = {"paw": _p.Id.values.astype(str), "adtr": _r.PetID.values.astype(str), "adte": _e.PetID.values.astype(str)}
+    paths = {"paw": [f"{PAW}/train/{i}.jpg" for i in ids["paw"]],
+             "adtr": [f"{ADO}/train_images/{i}-1.jpg" for i in ids["adtr"]],
+             "adte": [f"{ADO}/test_images/{i}-1.jpg" for i in ids["adte"]]}
+    _bb = timm.create_model(BB, pretrained=True, img_size=224, num_classes=0).eval()
+    _m = torch.tensor(_bb.pretrained_cfg["mean"]).view(1, 3, 1, 1)
+    _s = torch.tensor(_bb.pretrained_cfg["std"]).view(1, 3, 1, 1)
+
+    def _load(path):   # same preprocessing as photo_bench.py; unreadable files become black
+        try:
+            im = Image.open(path).convert("RGB"); w, h = im.size; sc = 224 / min(w, h)
+            im = im.resize((max(224, round(w * sc)), max(224, round(h * sc))), Image.BICUBIC); w, h = im.size
+            l, t = (w - 224) // 2, (h - 224) // 2
+            return np.asarray(im.crop((l, t, l + 224, t + 224)), dtype=np.uint8)
+        except Exception:
+            return np.zeros((224, 224, 3), np.uint8)
+
+    E = {}
+    with ThreadPoolExecutor(4) as pool:
+        for k, ps in paths.items():
+            out = []
+            for i in range(0, len(ps), 64):
+                x = torch.from_numpy(np.stack(list(pool.map(_load, ps[i:i + 64]))))
+                with torch.inference_mode():
+                    x = x.permute(0, 3, 1, 2).float().div(255).sub(_m).div(_s)
+                    out.append(_bb.forward_head(_bb.forward_features(x), pre_logits=True).numpy())
+                if i % 3200 == 0:
+                    log(f"features {k} {i}/{len(ps)}")
+            E[k] = np.concatenate(out).astype(np.float16).astype(np.float32)   # same precision as the saved features
+    del _bb
 paw = pd.read_csv(f"{PAW}/train.csv").set_index("Id").loc[ids["paw"]].reset_index()
 adtr = pd.read_csv(f"{ADO}/train/train.csv").set_index("PetID").loc[ids["adtr"]].reset_index()
 adte = pd.read_csv(f"{ADO}/test/test.csv").set_index("PetID").loc[ids["adte"]].reset_index()
@@ -66,7 +105,7 @@ log("features", {k: v.shape for k, v in E.items()})
 # ---- heads on standardised features (standardisation folded into the linear layers) ----------
 mu, sd = E["paw"].mean(0), E["paw"].std(0) + 1e-6
 Z = lambda x: (x - mu) / sd
-ridge = Ridge(alpha=float(json.load(open(find("photo_bench.json")))[BB]["pawpularity"]["ridge_alpha_median"]))
+ridge = Ridge(alpha=RIDGE_ALPHA)
 ridge.fit(Z(E["paw"]), paw.Pawpularity.values)
 flag_heads = [LogisticRegression(C=0.05, max_iter=3000).fit(Z(E["paw"]), paw[f].values) for f in FLAGS]
 cat_head = LogisticRegression(C=0.05, max_iter=3000).fit(Z(E["adtr"]), (adtr.Type.values == 2).astype(int))
@@ -140,8 +179,9 @@ for k in ["fp32", "int8"]:
         par[k]["flag_auc_int8_vs_labels_sample"] = {f: round(float(roc_auc_score(paw[f].values[pi], o[2][:, j])), 3)
                                                     for j, f in enumerate(FLAGS) if 0 < paw[f].values[pi].sum() < len(pi)}
 log("parity", par)
-np.save("parity_inputs_8.npy", X[:8].astype(np.uint8))
-json.dump([a[:8].tolist() for a in tout], open("parity_outputs_8.json", "w"))
+if not PUBLIC:   # browser parity fixtures contain competition photos: private runs only
+    np.save("parity_inputs_8.npy", X[:8].astype(np.uint8))
+    json.dump([a[:8].tolist() for a in tout], open("parity_outputs_8.json", "w"))
 
 # ---- embedding near-duplicate robustness (int8 model, as deployed) ------------------------
 def edits(im):
@@ -195,7 +235,8 @@ for name, df, emb in [("train", adtr, E["adtr"]), ("test", adte, E["adte"])]:
     for f, h in zip(FLAGS, flag_heads):
         feats["photo_" + f.lower().replace(" ", "_")] = h.predict_proba(z)[:, 1]
     rows.append(feats)
-pd.concat(rows).round(4).to_csv("cover_photo_features.csv", index=False)
+if not PUBLIC:   # one row per competition listing: private runs only
+    pd.concat(rows).round(4).to_csv("cover_photo_features.csv", index=False)
 json.dump({"sizes_MB": sizes, "parity": par, "robustness": rob, "flags": FLAGS,
            "preprocess": "shorter side to 224 (bicubic), centre crop 224, RGB 0-255 float32 NHWC"},
           open("photo_export.json", "w"), indent=1)

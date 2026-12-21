@@ -202,10 +202,12 @@ def outcome_link(Xp, y, Xa, df, alpha):
             "by_appeal_quintile": quint}
 
 
-os.makedirs("feats", exist_ok=True)
-np.save("feats/paw_ids.npy", paw.Id.values.astype(str))
-np.save("feats/adtr_ids.npy", adtr.PetID.values.astype(str))
-np.save("feats/adte_ids.npy", adte.PetID.values.astype(str))
+PUBLIC = "--public" in sys.argv   # public runs write only photo_bench.json (no per-image features or IDs)
+if not PUBLIC:
+    os.makedirs("feats", exist_ok=True)
+    np.save("feats/paw_ids.npy", paw.Id.values.astype(str))
+    np.save("feats/adtr_ids.npy", adtr.PetID.values.astype(str))
+    np.save("feats/adte_ids.npy", adte.PetID.values.astype(str))
 y_paw = paw.Pawpularity.values.astype(float)
 F_paw = paw[FLAGS].values
 results = {}
@@ -226,6 +228,8 @@ for bb in BACKBONES:
     E, P = {}, {}
     for k in sets:
         E[k], P[k] = embed(model, cfg["mean"], cfg["std"], cache[k], has_head)
+        if PUBLIC:
+            continue
         np.save(f"feats/{bb}_{k}.npy", E[k].astype(np.float16))
         if P[k] is not None:
             np.save(f"feats/{bb}_{k}_dogcat.npy", P[k].astype(np.float16))
@@ -235,7 +239,8 @@ for bb in BACKBONES:
          "dim": int(E["paw"].shape[1]), "license": cfg.get("license", "?"), "hf_hub_id": cfg.get("hf_hub_id", "?")}
     pr, oof_r, oof_s = paw_eval(E["paw"], y_paw)
     r["pawpularity"] = pr
-    np.save(f"feats/{bb}_paw_oof.npy", np.stack([oof_r, oof_s], 1).astype(np.float32))
+    if not PUBLIC:
+        np.save(f"feats/{bb}_paw_oof.npy", np.stack([oof_r, oof_s], 1).astype(np.float32))
     log("pawpularity", pr)
     r["flags_auc"] = flag_eval(E["paw"], F_paw)
     log("flags", r["flags_auc"])

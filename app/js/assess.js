@@ -1,8 +1,8 @@
 // Ties the models together: photo analysis -> wait prediction -> care budget -> need score.
 import { predictProba, expectedCareDays } from "./waitmodel.js?v=eba9fe4b";
 import { encode } from "./features.js?v=7bc72ef5";
-import { careBudget } from "./budget.js?v=bf25ba94";
-import { analysePhoto } from "./photo.js?v=73546352";
+import { careBudget } from "./budget.js?v=32b1b41b";
+import { analysePhoto } from "./photo.js?v=6b2d1d48";
 
 let waitModel = null, labels = null;
 export async function loadWaitModel() {

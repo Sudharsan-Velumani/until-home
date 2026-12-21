@@ -1,3 +1,4 @@
+import { W } from "./i18n_wizard.js?v=297d19f6";
 // UI text for donors and rescuers in English, Bahasa Melayu and Simplified Chinese, Malaysia's main languages.
 // (Listing text itself is mostly English: about 1% of training descriptions contain Chinese characters and about 3%
 // common Malay words.) Staff pages stay in English.
@@ -24,7 +25,7 @@ const D = {
     giftsSoFar: "{n} gift(s) so far. Monthly sponsors stop paying automatically when {name} is adopted.",
     buckets: ["Same day", "1-7 days", "8-30 days", "31-90 days", "100+ days"],
     likely: ["the same day", "within a week", "within a month", "within 3 months", "after more than 100 days"],
-    "it.vaccination": "Core vaccination ({d} dose(s))", "it.deworming": "Deworming", "it.sterilisation": "Sterilisation", later: " (when old enough)",
+    "it.vaccination": "Core vaccination ({d} {dw})", "it.deworming": "Deworming", "it.sterilisation": "Sterilisation", later: " (when old enough)",
     "it.vetminor": "Vet check & treatment (minor injury)", "it.vetserious": "Vet treatment (serious injury)", "it.care": "Food & care: {days} days x {pd}",
     "nt.vaccination": "SPCA Selangor / DVS clinic price, per dose", "nt.deworming": "one tablet course",
     "nt.sterilisation": "subsidised clinic price; dog estimate is higher", "nt.vetminor": "estimate; replace with the vet's quote",
@@ -104,6 +105,7 @@ const D = {
     update: "{name}回家时，你会收到附照片的近况。", done: "完成", amountAria: "金额（RM）",
   },
 };
+for (const l of Object.keys(W)) Object.assign(D[l], W[l]);
 export const LANGS = [["en", "English"], ["ms", "Bahasa Melayu"], ["zh", "中文"]];
 let lang = localStorage.getItem("untilhome.lang") || (navigator.language || "en").slice(0, 2);
 if (!D[lang]) lang = "en";
@@ -113,10 +115,15 @@ export function t(key, vars = {}) {
   const s = D[lang][key] ?? D.en[key] ?? key;
   return typeof s === "string" ? s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "") : s;
 }
+/** English text (for the staff review queue, which stays in English). */
+export function tEn(key, vars = {}) {
+  const s = D.en[key] ?? key;
+  return typeof s === "string" ? s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "") : s;
+}
 /** Translated label and note for a care-budget item (see budget.js meta). */
 export function itemText(it, fmtRM) {
   const k = it.key === "vet" ? (it.meta.serious ? "vetserious" : "vetminor") : it.key;
-  let label = t("it." + k, { d: it.meta.doses, days: it.meta.days, pd: it.meta.perDay != null ? fmtRM(it.meta.perDay) : "" });
+  let label = t("it." + k, { d: it.meta.doses, dw: it.meta.doses > 1 ? "doses" : "dose", days: it.meta.days, pd: it.meta.perDay != null ? fmtRM(it.meta.perDay) : "" });
   if (it.meta.n > 1 && it.key !== "care") label += ` x ${it.meta.n}`;
   if (it.meta.later) label += t("later");
   return { label, note: t("nt." + k) };

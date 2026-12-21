@@ -23,7 +23,10 @@ This notebook reproduces every number in the write-up from the competition data.
 
 **Contents:** 1 data and the cost of waiting · 2 photo appeal · 3 wait model · 4 what rescuers can change (within-rescuer comparison)
 · 5 where sponsor money goes (replay) · 6 duplicate photos · 7 browser export.
-Inputs from our other notebooks (photo-model training/export, duplicate search) are attached as notebook outputs.
+Inputs from our other notebooks (photo-model export, duplicate-photo search, backbone benchmark) are attached as notebook outputs;
+they contain aggregates and model files only.
+
+**Try it:** live demo <https://sudharsan-velumani.github.io/until-home/> · code (MIT) <https://github.com/Sudharsan-Velumani/until-home>
 """)
 
 code(r"""
@@ -46,9 +49,43 @@ def find_file(name):
     return hits[0]
 ADO = find_dir("petfinder-adoption-prediction")
 tr = pd.read_csv(f"{ADO}/train/train.csv"); te = pd.read_csv(f"{ADO}/test/test.csv")
-pf = pd.read_csv(find_file("cover_photo_features.csv")).set_index("PetID")
 y = tr.AdoptionSpeed.values; long_ = (y == 4).astype(float)
 print(f"{len(tr):,} labelled listings, {tr.RescuerID.nunique():,} rescuers, {int(tr.Quantity.sum()):,} animals")
+""")
+
+md(r"""
+**Cover-photo appeal.** Every listing's first photo is scored here with `photo_int8.onnx`, the same 21 MB file the web app
+runs in the browser (built in the photo-model notebook). Scores stay in memory; nothing per listing is saved.
+""")
+
+code(r"""
+import subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from PIL import Image
+try:
+    import onnxruntime as ort
+except ImportError:
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "onnxruntime"], check=True); import onnxruntime as ort
+so = ort.SessionOptions(); so.intra_op_num_threads = 4
+sess = ort.InferenceSession(find_file("photo_int8.onnx"), so, providers=["CPUExecutionProvider"])
+def prep(path):   # the app's preprocessing: shorter side to 224 (bicubic), centre crop, RGB 0-255
+    try:
+        im = Image.open(path).convert("RGB"); w, h = im.size; s = 224 / min(w, h)
+        im = im.resize((max(224, round(w * s)), max(224, round(h * s))), Image.BICUBIC); w, h = im.size
+        l, t = (w - 224) // 2, (h - 224) // 2
+        return np.asarray(im.crop((l, t, l + 224, t + 224)), dtype=np.float32), True
+    except Exception:
+        return np.zeros((224, 224, 3), np.float32), False
+def appeal_scores(df, folder):
+    has = df[df.PhotoAmt > 0].PetID.values; out, t0 = {}, time.time()
+    with ThreadPoolExecutor(4) as pool:
+        for i in range(0, len(has), 32):
+            ids = has[i:i + 32]; xs = list(pool.map(prep, [f"{ADO}/{folder}/{p}-1.jpg" for p in ids]))
+            a = sess.run(["appeal"], {"image": np.stack([x for x, _ in xs])})[0]
+            out.update({p: float(v) for p, v, (_, ok) in zip(ids, a, xs) if ok})
+    print(f"{folder}: {len(out):,} cover photos scored in {time.time() - t0:.0f} s")
+    return pd.Series(out)
+pf = pd.DataFrame({"photo_appeal": pd.concat([appeal_scores(tr, "train_images"), appeal_scores(te, "test_images")])})
 """)
 
 md(r"""
@@ -293,10 +330,10 @@ def build(out_dir="kernels/until-home", slug="until-home"):
     os.makedirs(out_dir, exist_ok=True)
     json.dump(nb, open(f"{out_dir}/{slug}.ipynb", "w", encoding="utf-8"), indent=1)
     json.dump({"id": f"sudharsanvelumani/{slug}", "title": "until-home", "code_file": f"{slug}.ipynb",
-               "language": "python", "kernel_type": "notebook", "is_private": True, "enable_gpu": False, "enable_internet": False,
+               "language": "python", "kernel_type": "notebook", "is_private": True, "enable_gpu": False, "enable_internet": True,
                "dataset_sources": [], "competition_sources": ["petfinder-ai-fur-good"],
-               "kernel_sources": ["sudharsanvelumani/pf-photo-export", "sudharsanvelumani/pf-dups", "sudharsanvelumani/pf-photo-a",
-                                  "sudharsanvelumani/pf-photo-b"], "model_sources": []},
+               "kernel_sources": ["sudharsanvelumani/until-home-photo-model", "sudharsanvelumani/until-home-duplicate-photos",
+                                  "sudharsanvelumani/pf-photo-a", "sudharsanvelumani/pf-photo-b"], "model_sources": []},
               open(f"{out_dir}/kernel-metadata.json", "w"), indent=2)
     print("built", out_dir, len(CELLS), "cells")
 
