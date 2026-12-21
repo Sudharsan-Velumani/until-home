@@ -5,7 +5,7 @@ import { hamming, PHASH_MATCH_MAX_DISTANCE } from "./phash.js?v=0c70a70a";
 import { careBudget, goalCheck } from "./budget.js?v=32b1b41b";
 import { give, RULES } from "./payments.js?v=4d0c89b9";
 import { DEFAULTS as COST_DEFAULTS, model as costModel } from "./costs.js?v=3fcd6c0d";
-import { t, tEn, itemText, LANGS, getLang, setLang } from "./i18n.js?v=d7248bce";
+import { t, tEn, itemText, LANGS, getLang, setLang } from "./i18n.js?v=38df5bf6";
 
 const view = document.getElementById("view");
 const modal = document.getElementById("modal");
@@ -121,13 +121,13 @@ async function petPage(id) {
         <button class="btn" id="giveDays" disabled>${t("sponsorSel")}</button>
         <button class="btn secondary" id="giveAny" ${c.status !== "live" ? "disabled" : ""}>${t("giveAny")}</button>
       </div>
-      <p class="small muted">${t("giftsSoFar", { n: c.gifts.length, name: nm })}</p>
+      <p class="small muted">${t("giftsSoFar", { n: c.gifts.length, gw: c.gifts.length === 1 ? "gift" : "gifts", name: nm })}</p>
     </div></div>`;
   const sel = new Set();
   view.querySelectorAll("#cal button:not([disabled])").forEach(b => b.onclick = () => {
     sel.has(b.dataset.day) ? sel.delete(b.dataset.day) : sel.add(b.dataset.day);
     b.classList.toggle("sel"); const btn = document.getElementById("giveDays");
-    btn.disabled = !sel.size; btn.textContent = sel.size ? t("sponsorN", { n: sel.size, amt: rm(sel.size * perDay) }) : t("sponsorSel");
+    btn.disabled = !sel.size; btn.textContent = sel.size ? t("sponsorN", { n: sel.size, dw: sel.size === 1 ? "day" : "days", amt: rm(sel.size * perDay) }) : t("sponsorSel");
   });
   document.getElementById("giveDays").onclick = () => checkout(c, { amount: Math.max(RULES.minAmount, Math.round(sel.size * perDay)), kind: "day", days: [...sel] });
   document.getElementById("giveAny").onclick = () => checkout(c, { amount: 30, kind: "general" });
@@ -141,7 +141,7 @@ function checkout(c, { amount, kind, days = [], itemKey = null }) {
     const tip = Math.round(amt * tipPct * 100) / 100, matched = c.pLong >= 0.3 ? amt : 0;
     modal.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="ckt">
       <h2 id="ckt" style="margin-top:0">${t("support", { name: nm })}</h2>
-      <p class="small">${kind === "day" ? t("kindDay", { n: days.length }) : kind === "item" ? t("kindItem") : t("kindGeneral")}</p>
+      <p class="small">${kind === "day" ? t("kindDay", { n: days.length, dw: days.length === 1 ? "day" : "days" }) : kind === "item" ? t("kindItem") : t("kindGeneral")}</p>
       ${fixed ? `<div class="stat">${rm(amt)}</div>` : `<div class="row amounts">${[10, 30, 50, 100].map(v => `<button class="btn secondary small ${v === amt ? "sel" : ""}" data-v="${v}">${rm(v)}</button>`).join("")}
         <input type="number" min="${RULES.minAmount}" value="${amt}" id="amtIn" aria-label="${t("amountAria")}" style="width:90px"></div>
         <label class="small"><input type="checkbox" id="monthly" ${monthly ? "checked" : ""}> ${t("monthly", { name: nm })}</label>`}
@@ -316,7 +316,7 @@ function admin() {
   const ok = db.events.filter(e => e.type === "attempt_ok");
   view.innerHTML = `<h1>Trust &amp; safety (PetFinder.my view)</h1>
     <div class="grid">
-      <div class="card"><div class="body"><div class="stat">${rm(ok.reduce((s, e) => s + e.amount, 0))}</div><div class="small muted">given in ${ok.length} gifts (+${rm(ok.reduce((s, e) => s + (e.matched || 0), 0))} matched)</div></div></div>
+      <div class="card"><div class="body"><div class="stat">${rm(ok.reduce((s, e) => s + e.amount, 0))}</div><div class="small muted">given in ${ok.length} ${ok.length === 1 ? "gift" : "gifts"} (+${rm(ok.reduce((s, e) => s + (e.matched || 0), 0))} matched)</div></div></div>
       <div class="card"><div class="body"><div class="stat">${rm(db.tips)}</div><div class="small muted">tips to PetFinder.my</div></div></div>
       <div class="card"><div class="body"><div class="stat">${blocked}</div><div class="small muted">payment attempts blocked or declined</div></div></div>
       <div class="card"><div class="body"><div class="stat">${rm(sp.pool - sp.used)}</div><div class="small muted">left in ${esc(sp.name)}'s match pool</div></div></div>
@@ -341,6 +341,7 @@ function admin() {
       const r = give({ campaignId: store.campaigns()[0].id, amount: 5, device: dev, simulateDecline: i % 2 === 0 });
       if (r.ok) okN++; else if (/declined/i.test(r.reason)) declined++; else blockedN++;
     }
+    admin();   // refresh the counters and the event log, then show the summary
     document.getElementById("attackOut").innerHTML = `<div class="notice ${okN ? "warn" : "ok"}">20 attempts of RM5 from one device: ${okN} charged, ${declined} declined by the (simulated) bank, ${blockedN} blocked by our rules before reaching the bank.</div>`;
   };
 }
