@@ -62,7 +62,7 @@ export function needScore(pLong, raisedAmount, goal) {
 }
 
 /** How many of 14,993 PetFinder listings had a lower long-stay probability (for "riskier than X%"). */
-export function riskPercentile(pLong, cuts = [0.07,0.1,0.134,0.175,0.226,0.288,0.37,0.465,0.587]) {
+export function riskPercentile(pLong, cuts = [0.071,0.102,0.135,0.176,0.226,0.29,0.368,0.466,0.587]) {
   let k = 0; while (k < cuts.length && pLong > cuts[k]) k++;
-  return k * 10;   // cuts = out-of-fold decile edges (impact_analysis.py)
+  return k * 10;   // cuts = out-of-fold decile edges of P(100+ days), printed by the competition notebook (risk_decile_edges)
 }
