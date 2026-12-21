@@ -134,15 +134,32 @@ async function petPage(id) {
   view.querySelectorAll("[data-item]").forEach(b => b.onclick = () => checkout(c, { amount: +b.dataset.amt, kind: "item", itemKey: b.dataset.item }));
 }
 
+// ---------- dialog: focus moves in, Tab stays inside, focus returns on close ------------------------------------------
+let lastFocus = null;
+function openModal(html) {
+  const keepId = modal.hidden ? null : document.activeElement && document.activeElement.id;
+  if (modal.hidden) lastFocus = document.activeElement;
+  modal.innerHTML = html;
+  modal.hidden = false;
+  const el = (keepId && document.getElementById(keepId)) || modal.querySelector("button, input, select");
+  if (el) el.focus();
+}
+function closeModal() {
+  if (modal.hidden) return;
+  modal.hidden = true;
+  if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  lastFocus = null;
+}
+
 function checkout(c, { amount, kind, days = [], itemKey = null }) {
   const fixed = kind !== "general", nm = esc(c.name);
   let amt = amount, tipPct = 0.05, monthly = false;
   const render = (msg = "") => {
     const tip = Math.round(amt * tipPct * 100) / 100, matched = c.pLong >= 0.3 ? amt : 0;
-    modal.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="ckt">
+    openModal(`<div class="box" role="dialog" aria-modal="true" aria-labelledby="ckt">
       <h2 id="ckt" style="margin-top:0">${t("support", { name: nm })}</h2>
       <p class="small">${kind === "day" ? t("kindDay", { n: days.length, dw: days.length === 1 ? "day" : "days" }) : kind === "item" ? t("kindItem") : t("kindGeneral")}</p>
-      ${fixed ? `<div class="stat">${rm(amt)}</div>` : `<div class="row amounts">${[10, 30, 50, 100].map(v => `<button class="btn secondary small ${v === amt ? "sel" : ""}" data-v="${v}">${rm(v)}</button>`).join("")}
+      ${fixed ? `<div class="stat">${rm(amt)}</div>` : `<div class="row amounts">${[10, 30, 50, 100].map(v => `<button class="btn secondary small ${v === amt ? "sel" : ""}" data-v="${v}" id="amt${v}">${rm(v)}</button>`).join("")}
         <input type="number" min="${RULES.minAmount}" value="${amt}" id="amtIn" aria-label="${t("amountAria")}" style="width:90px"></div>
         <label class="small"><input type="checkbox" id="monthly" ${monthly ? "checked" : ""}> ${t("monthly", { name: nm })}</label>`}
       ${matched ? `<div class="notice ok">${t("matched", { name: nm, amt: rm(amt + matched) })}</div>` : ""}
@@ -152,22 +169,21 @@ function checkout(c, { amount, kind, days = [], itemKey = null }) {
       <div class="row" style="margin-top:.8rem">
         <button class="btn" id="pay">${t("pay", { amt: rm(amt + tip) })}</button>
         <button class="btn secondary" id="cancel">${t("cancel")}</button></div>
-      <p class="small muted">${t("simulated")}</p></div>`;
-    modal.hidden = false;
+      <p class="small muted">${t("simulated")}</p></div>`);
     modal.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { amt = +b.dataset.v; render(); });
     const ai = document.getElementById("amtIn"); if (ai) ai.onchange = () => { amt = Math.max(0, +ai.value || 0); render(); };
     const mo = document.getElementById("monthly"); if (mo) mo.onchange = () => { monthly = mo.checked; };
     document.getElementById("tip").onchange = e => { tipPct = +e.target.value; render(); };
-    document.getElementById("cancel").onclick = () => { modal.hidden = true; };
+    document.getElementById("cancel").onclick = closeModal;
     document.getElementById("pay").onclick = () => {
       const res = give({ campaignId: c.id, amount: amt, tip, kind, itemKey, days, monthly });
       if (!res.ok) { render(`<div class="notice bad">${esc(res.reason)}</div>`); return; }
-      modal.innerHTML = `<div class="box"><h2 style="margin-top:0">${t("thanks")}</h2>
+      openModal(`<div class="box" role="dialog" aria-modal="true" aria-labelledby="tkt"><h2 id="tkt" style="margin-top:0">${t("thanks")}</h2>
         <p>${t("received", { name: nm, amt: rm(res.gift.amount + res.gift.matched) })}${res.gift.matched ? t("inclMatch") : ""}.
         ${monthly ? t("monthlyStops", { name: nm }) : ""}</p>
         <p class="small muted">${t("update", { name: nm })}</p>
-        <button class="btn" id="done">${t("done")}</button></div>`;
-      document.getElementById("done").onclick = () => { modal.hidden = true; route(); };
+        <button class="btn" id="done">${t("done")}</button></div>`);
+      document.getElementById("done").onclick = () => { modal.hidden = true; lastFocus = null; route(); };
     };
   };
   render();
@@ -408,6 +424,16 @@ async function route() {
   view.focus({ preventScroll: true });
 }
 window.addEventListener("hashchange", route);
-modal.addEventListener("click", e => { if (e.target === modal) modal.hidden = true; });
-document.addEventListener("keydown", e => { if (e.key === "Escape") modal.hidden = true; });
+modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+document.addEventListener("keydown", e => {
+  if (modal.hidden) return;
+  if (e.key === "Escape") closeModal();
+  if (e.key === "Tab") {
+    const f = [...modal.querySelectorAll("button, input, select, a[href]")].filter(x => !x.disabled);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    else if (!modal.contains(document.activeElement)) { e.preventDefault(); f[0].focus(); }
+  }
+});
 route();
