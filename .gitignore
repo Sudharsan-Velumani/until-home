@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+data/
+*_PRIVATE*
+*.npy
+*.u8
+tests/*_cases.json
+kernels/*/
+!kernels/build_nb.py

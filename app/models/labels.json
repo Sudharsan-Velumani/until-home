@@ -1,0 +1,457 @@
+{
+"breeds": {
+"dog": [
+[
+15,
+"Australian Kelpie"
+],
+[
+17,
+"Australian Terrier"
+],
+[
+18,
+"Basenji"
+],
+[
+19,
+"Basset Hound"
+],
+[
+20,
+"Beagle"
+],
+[
+26,
+"Belgian Shepherd Malinois"
+],
+[
+31,
+"Black Labrador Retriever"
+],
+[
+39,
+"Border Collie"
+],
+[
+42,
+"Boston Terrier"
+],
+[
+44,
+"Boxer"
+],
+[
+49,
+"Bull Terrier"
+],
+[
+50,
+"Bullmastiff"
+],
+[
+60,
+"Chihuahua"
+],
+[
+69,
+"Cocker Spaniel"
+],
+[
+70,
+"Collie"
+],
+[
+72,
+"Corgi"
+],
+[
+75,
+"Dachshund"
+],
+[
+76,
+"Dalmatian"
+],
+[
+78,
+"Doberman Pinscher"
+],
+[
+82,
+"English Bulldog"
+],
+[
+83,
+"English Cocker Spaniel"
+],
+[
+102,
+"German Pinscher"
+],
+[
+103,
+"German Shepherd Dog"
+],
+[
+109,
+"Golden Retriever"
+],
+[
+111,
+"Great Dane"
+],
+[
+117,
+"Hound"
+],
+[
+119,
+"Husky"
+],
+[
+128,
+"Jack Russell Terrier"
+],
+[
+141,
+"Labrador Retriever"
+],
+[
+147,
+"Maltese"
+],
+[
+152,
+"Miniature Pinscher"
+],
+[
+169,
+"Pekingese"
+],
+[
+173,
+"Pit Bull Terrier"
+],
+[
+178,
+"Pomeranian"
+],
+[
+179,
+"Poodle"
+],
+[
+182,
+"Pug"
+],
+[
+185,
+"Rat Terrier"
+],
+[
+189,
+"Rottweiler"
+],
+[
+190,
+"Saint Bernard"
+],
+[
+195,
+"Schnauzer"
+],
+[
+200,
+"Shar Pei"
+],
+[
+202,
+"Shepherd"
+],
+[
+205,
+"Shih Tzu"
+],
+[
+206,
+"Siberian Husky"
+],
+[
+207,
+"Silky Terrier"
+],
+[
+213,
+"Spitz"
+],
+[
+218,
+"Terrier"
+],
+[
+231,
+"West Highland White Terrier Westie"
+],
+[
+239,
+"Yellow Labrador Retriever"
+],
+[
+240,
+"Yorkshire Terrier Yorkie"
+],
+[
+307,
+"Mixed Breed"
+]
+],
+"cat": [
+[
+241,
+"Abyssinian"
+],
+[
+242,
+"American Curl"
+],
+[
+243,
+"American Shorthair"
+],
+[
+244,
+"American Wirehair"
+],
+[
+247,
+"Bengal"
+],
+[
+249,
+"Bobtail"
+],
+[
+250,
+"Bombay"
+],
+[
+251,
+"British Shorthair"
+],
+[
+252,
+"Burmese"
+],
+[
+253,
+"Burmilla"
+],
+[
+254,
+"Calico"
+],
+[
+264,
+"Domestic Long Hair"
+],
+[
+265,
+"Domestic Medium Hair"
+],
+[
+266,
+"Domestic Short Hair"
+],
+[
+268,
+"Exotic Shorthair"
+],
+[
+272,
+"Japanese Bobtail"
+],
+[
+273,
+"Javanese"
+],
+[
+274,
+"Korat"
+],
+[
+276,
+"Maine Coon"
+],
+[
+277,
+"Manx"
+],
+[
+280,
+"Norwegian Forest Cat"
+],
+[
+282,
+"Oriental Long Hair"
+],
+[
+283,
+"Oriental Short Hair"
+],
+[
+284,
+"Oriental Tabby"
+],
+[
+285,
+"Persian"
+],
+[
+288,
+"Ragdoll"
+],
+[
+289,
+"Russian Blue"
+],
+[
+292,
+"Siamese"
+],
+[
+295,
+"Singapura"
+],
+[
+296,
+"Snowshoe"
+],
+[
+297,
+"Somali"
+],
+[
+299,
+"Tabby"
+],
+[
+300,
+"Tiger"
+],
+[
+301,
+"Tonkinese"
+],
+[
+303,
+"Tortoiseshell"
+],
+[
+304,
+"Turkish Angora"
+],
+[
+305,
+"Turkish Van"
+],
+[
+306,
+"Tuxedo"
+]
+]
+},
+"mixed_breed_id": 307,
+"colors": [
+[
+1,
+"Black"
+],
+[
+2,
+"Brown"
+],
+[
+3,
+"Golden"
+],
+[
+4,
+"Yellow"
+],
+[
+5,
+"Cream"
+],
+[
+6,
+"Gray"
+],
+[
+7,
+"White"
+]
+],
+"states": [
+[
+41336,
+"Johor"
+],
+[
+41325,
+"Kedah"
+],
+[
+41367,
+"Kelantan"
+],
+[
+41401,
+"Kuala Lumpur"
+],
+[
+41415,
+"Labuan"
+],
+[
+41324,
+"Melaka"
+],
+[
+41332,
+"Negeri Sembilan"
+],
+[
+41335,
+"Pahang"
+],
+[
+41330,
+"Perak"
+],
+[
+41380,
+"Perlis"
+],
+[
+41327,
+"Pulau Pinang"
+],
+[
+41345,
+"Sabah"
+],
+[
+41342,
+"Sarawak"
+],
+[
+41326,
+"Selangor"
+],
+[
+41361,
+"Terengganu"
+]
+]
+}

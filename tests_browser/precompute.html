@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>precompute demo analyses</title><pre id="out">running...</pre>
+<script type="module">
+// Dev tool: runs the in-browser photo model on the demo photos so donors never need to download it.
+import { analysePhoto } from "../js/photo.js";
+import { campaigns } from "../js/store.js";
+const load = src => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = "../" + src; });
+const out = {};
+for (const c of campaigns().filter(c => c.demo)) {
+  const a = await analysePhoto(await load(c.photo));
+  const q = Int8Array.from(a.embedding, v => Math.max(-127, Math.min(127, Math.round(v * 127 / 0.35))));
+  out[c.id] = { appeal: +a.appeal.toFixed(2), pCat: +a.pCat.toFixed(4), phash: a.phash,
+    flags: Object.fromEntries(Object.entries(a.flags).map(([k, v]) => [k, +v.toFixed(3)])),
+    emb: btoa(String.fromCharCode(...new Uint8Array(q.buffer))), embScale: 0.35 / 127,
+    maxAbs: Math.max(...a.embedding.map(Math.abs)) };
+}
+document.getElementById("out").textContent = JSON.stringify(out);
+</script>

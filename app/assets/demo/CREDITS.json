@@ -1,0 +1,82 @@
+{
+ "source": "Oxford-IIIT Pet Dataset (Parkhi et al. 2012), via huggingface.co/datasets/timm/oxford-iiit-pet",
+ "license": "CC BY-SA 4.0",
+ "changes": "resized to at most 800 px",
+ "files": [
+  {
+   "file": "milo.jpg",
+   "oxford_iiit_pet_image_id": "Abyssinian_51",
+   "breed_label": "abyssinian"
+  },
+  {
+   "file": "bobo.jpg",
+   "oxford_iiit_pet_image_id": "staffordshire_bull_terrier_79",
+   "breed_label": "staffordshire_bull_terrier"
+  },
+  {
+   "file": "lulu.jpg",
+   "oxford_iiit_pet_image_id": "Egyptian_Mau_220",
+   "breed_label": "egyptian_mau"
+  },
+  {
+   "file": "kopi.jpg",
+   "oxford_iiit_pet_image_id": "beagle_1",
+   "breed_label": "beagle"
+  },
+  {
+   "file": "hitam.jpg",
+   "oxford_iiit_pet_image_id": "Bombay_45",
+   "breed_label": "bombay"
+  },
+  {
+   "file": "putih.jpg",
+   "oxford_iiit_pet_image_id": "samoyed_39",
+   "breed_label": "samoyed"
+  },
+  {
+   "file": "kelabu.jpg",
+   "oxford_iiit_pet_image_id": "British_Shorthair_89",
+   "breed_label": "british_shorthair"
+  },
+  {
+   "file": "harimau.jpg",
+   "oxford_iiit_pet_image_id": "Bengal_27",
+   "breed_label": "bengal"
+  },
+  {
+   "file": "mochi.jpg",
+   "oxford_iiit_pet_image_id": "Siamese_79",
+   "breed_label": "siamese"
+  },
+  {
+   "file": "coco.jpg",
+   "oxford_iiit_pet_image_id": "shiba_inu_31",
+   "breed_label": "shiba_inu"
+  },
+  {
+   "file": "rocky.jpg",
+   "oxford_iiit_pet_image_id": "american_pit_bull_terrier_23",
+   "breed_label": "american_pit_bull_terrier"
+  },
+  {
+   "file": "bean.jpg",
+   "oxford_iiit_pet_image_id": "miniature_pinscher_92",
+   "breed_label": "miniature_pinscher"
+  },
+  {
+   "file": "tompok.jpg",
+   "oxford_iiit_pet_image_id": "german_shorthaired_35",
+   "breed_label": "german_shorthaired"
+  },
+  {
+   "file": "salji.jpg",
+   "oxford_iiit_pet_image_id": "Birman_68",
+   "breed_label": "birman"
+  },
+  {
+   "file": "bella.jpg",
+   "oxford_iiit_pet_image_id": "english_cocker_spaniel_95",
+   "breed_label": "english_cocker_spaniel"
+  }
+ ]
+}

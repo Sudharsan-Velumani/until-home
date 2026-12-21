@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>ONNX parity</title><pre id="out">running...</pre>
+<script type="module">
+import { loadPhotoModel } from "../js/photo.js";
+const out = document.getElementById("out");
+try {
+  const { ort, s } = await loadPhotoModel(m => out.textContent = m);
+  const u8 = new Uint8Array(await (await fetch("parity_inputs_8.u8")).arrayBuffer());
+  const ref = await (await fetch("parity_outputs_8.json")).json();   // [emb, appeal, flags, cat] from PyTorch fp32
+  const res = [];
+  for (let i = 0; i < 8; i++) {
+    const x = new ort.Tensor("float32", Float32Array.from(u8.subarray(i * 150528, (i + 1) * 150528)), [1, 224, 224, 3]);
+    const t = performance.now(); const o = await s.run({ image: x }); const ms = performance.now() - t;
+    let cos = 0; o.embedding.data.forEach((v, k) => cos += v * ref[0][i][k]);
+    const fd = Math.max(...Array.from(o.flags.data).map((v, k) => Math.abs(v - ref[2][i][k])));
+    res.push({ i, ms: Math.round(ms), appeal_web: +o.appeal.data[0].toFixed(2), appeal_torch: +ref[1][i].toFixed(2), emb_cos: +cos.toFixed(4), flags_maxdiff: +fd.toFixed(3), cat_web: +o.cat.data[0].toFixed(3), cat_torch: +ref[3][i].toFixed(3) });
+  }
+  out.textContent = JSON.stringify(res, null, 1); window.__result = res;
+} catch (e) { out.textContent = "ERROR " + e; window.__result = String(e); }
+</script>
