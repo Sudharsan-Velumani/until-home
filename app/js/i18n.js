@@ -1,4 +1,4 @@
-import { W } from "./i18n_wizard.js?v=297d19f6";
+import { W } from "./i18n_wizard.js?v=bace4896";
 // UI text for donors and rescuers in English, Bahasa Melayu and Simplified Chinese, Malaysia's main languages.
 // (Listing text itself is mostly English: about 1% of training descriptions contain Chinese characters and about 3%
 // common Malay words.) Staff pages stay in English.

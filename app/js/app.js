@@ -5,7 +5,7 @@ import { hamming, PHASH_MATCH_MAX_DISTANCE } from "./phash.js?v=0c70a70a";
 import { careBudget, goalCheck } from "./budget.js?v=32b1b41b";
 import { give, RULES } from "./payments.js?v=4d0c89b9";
 import { DEFAULTS as COST_DEFAULTS, model as costModel } from "./costs.js?v=3fcd6c0d";
-import { t, tEn, itemText, LANGS, getLang, setLang } from "./i18n.js?v=38df5bf6";
+import { t, tEn, itemText, LANGS, getLang, setLang } from "./i18n.js?v=7eddc71c";
 
 const view = document.getElementById("view");
 const modal = document.getElementById("modal");
@@ -95,7 +95,7 @@ async function petPage(id) {
       <div class="facts">${[species(c), t("months", { n: c.ageMonths }), t(c.gender === 2 ? "female" : "male"),
         t("vacc", { v: yn(c.vaccinated) }), t("dew", { v: yn(c.dewormed) }), t("ster", { v: yn(c.sterilised) })].map(f => `<span class="pill">${esc(f)}</span>`).join("")}</div>
       <p>${esc(c.story)}</p>
-      <p class="small muted">${t("listedBy", { name: esc(r.name) })} ${r.verified ? t("verified") : ""}. ${t("funds")}</p>
+      <p class="small muted">${t("listedBy", { name: esc(r.name).replace("(individual rescuer)", t("indivRescuer")) })} ${r.verified ? t("verified") : ""}. ${t("funds")}</p>
     </div>
     <div>
       <h1>${nm} ${c.status === "adopted" ? `<span class="pill ok">${t("badge.adopted")}</span>` : ""}</h1>

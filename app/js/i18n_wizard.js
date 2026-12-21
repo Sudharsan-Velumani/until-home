@@ -37,7 +37,7 @@ export const W = {
     "tip.face": "The face isn't clearly visible. Show the face, eyes towards the camera.", "tip.near": "Get closer so the animal fills most of the frame.",
     "tip.occl": "Something blocks the view (bars, hands). Try an unobstructed shot.", "tip.human": "A person is in the photo; fine, but keep the animal the focus.",
     "tip.group": "Several animals in one photo; add a solo photo of each.", "tip.species": "This looks like a {sp}, but the listing says {species}. Check the photo.",
-    "tip.good": "Good cover photo.", "sp.cat": "cat", "sp.dog": "dog",
+    "tip.good": "Good cover photo.", "sp.cat": "cat", "sp.dog": "dog", "indivRescuer": "(individual rescuer)",
   },
   ms: {
     "w.h1": "Mulakan kempen penjagaan", "w.lead": "Untuk penyelamat: tambah foto dan butiran senarai. Semuanya dianalisis dalam pelayar anda.",
@@ -82,7 +82,7 @@ export const W = {
     "tip.human": "Ada orang dalam foto; tidak mengapa, tetapi pastikan haiwan menjadi tumpuan.",
     "tip.group": "Beberapa haiwan dalam satu foto; tambah foto solo untuk setiap satu.",
     "tip.species": "Ini kelihatan seperti {sp}, tetapi senarai menyatakan {species}. Semak foto.", "tip.good": "Foto utama yang baik.",
-    "sp.cat": "kucing", "sp.dog": "anjing",
+    "sp.cat": "kucing", "sp.dog": "anjing", "indivRescuer": "(penyelamat individu)",
   },
   zh: {
     "w.h1": "发起照顾募捐", "w.lead": "给救援者：添加照片和刊登资料。所有分析都在你的浏览器中完成。",
@@ -116,6 +116,6 @@ export const W = {
     "tip.info": "照片中有文字或海报。请把详情写在描述里。", "tip.face": "看不清脸部。请拍到脸，眼睛望向镜头。",
     "tip.near": "靠近一点，让动物占满大部分画面。", "tip.occl": "有东西挡住了视线（栏杆、手）。请尝试拍一张没有遮挡的照片。",
     "tip.human": "照片中有人；没问题，但要让动物成为焦点。", "tip.group": "一张照片里有好几只动物；请为每只动物添加单独的照片。",
-    "tip.species": "这看起来是{sp}，但刊登写的是{species}。请检查照片。", "tip.good": "封面照片很好。", "sp.cat": "猫", "sp.dog": "狗",
+    "tip.species": "这看起来是{sp}，但刊登写的是{species}。请检查照片。", "tip.good": "封面照片很好。", "sp.cat": "猫", "sp.dog": "狗", "indivRescuer": "（个人救援者）",
   },
 };
