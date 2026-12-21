@@ -106,11 +106,11 @@ SHOTS = [
         ("I sponsor three days of food.", None),
         ("Tompok is likely to wait a long time, so a sponsor doubles the gift.", None),
         ("The match only goes to animals the model expects to wait.", None)]},
-    {"id": "replay", "callout": "75% vs 33% vs 13%<br><span>replay on 14,993 real listings</span>", "lines": [
+    {"id": "replay", "callout": "76% vs 33% vs 12%<br><span>replay on 14,993 real listings</span>", "lines": [
         ("We replayed this on the real data.", None),
-        ("With our ranking, 75% of the matching money reaches animals that really waited 100+ days.",
-         "With our ranking, seventy-five percent of the matching money reaches animals that really waited a hundred days or more."),
-        ("Picking at random: 33%. Cutest first: 13%.", "Picking at random: thirty-three percent. Cutest first: thirteen percent.")]},
+        ("With our ranking, 76% of the matching money reaches animals that really waited 100+ days.",
+         "With our ranking, seventy-six percent of the matching money reaches animals that really waited a hundred days or more."),
+        ("Picking at random: 33%. Cutest first: 12%.", "Picking at random: thirty-three percent. Cutest first: twelve percent.")]},
     {"id": "wizard", "callout": "Photo model: 21 MB<br><span>runs on the rescuer's device</span>", "lines": [
         ("Rescuers start a campaign right in the browser.", None),
         ("A photo model runs on the device itself. It flags the blurry photo and picks the better one as the cover.", None),
