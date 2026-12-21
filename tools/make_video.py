@@ -40,9 +40,12 @@ sh("apt-get -qq update > /dev/null 2>&1; DEBIAN_FRONTEND=noninteractive apt-get 
 sh(f"{sys.executable} --version")
 sh(f"{sys.executable} -m pip install -q soundfile playwright 2>&1 | tail -n 3")
 sh(f"{sys.executable} -m playwright install --with-deps chromium > /dev/null 2>&1")
-# Kokoro 0.9 pins Python < 3.13; its code runs on newer Pythons, so install it ignoring the pin (Piper is the fallback)
-KOKORO_PIP = subprocess.run(f"{sys.executable} -m pip install -q --ignore-requires-python 'kokoro>=0.9.4' 'misaki[en]>=0.9.4' 2>&1 | tail -n 3",
-                            shell=True).returncode == 0
+# Kokoro through kokoro-onnx (espeak phonemes, no spaCy: the PyTorch package's spaCy build fails on Python 3.13)
+log("installing kokoro-onnx")
+subprocess.run(f"{sys.executable} -m pip install -q kokoro-onnx 2>&1 | tail -n 2 || "
+               f"{sys.executable} -m pip install -q --ignore-requires-python kokoro-onnx 2>&1 | tail -n 2", shell=True)
+TTS_DIR = "/tmp/tts"
+os.makedirs(TTS_DIR, exist_ok=True)
 os.makedirs(os.path.expanduser("~/.config/fontconfig"), exist_ok=True)
 with open(os.path.expanduser("~/.config/fontconfig/fonts.conf"), "w") as f:
     f.write("""<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>
@@ -96,7 +99,7 @@ SHOTS = [
         ("And donors give to the cutest animals: the ones adopted fastest.", None)]},
     {"id": "pet", "callout": "Wait model: AUC 0.79<br><span>tested on rescuers it never saw</span>", "lines": [
         ("Until Home turns each listing into a care budget.", None),
-        ("A wait model predicts how long Tompok is likely to wait, and that becomes concrete items: "
+        ("A wait-time model predicts how long Tompok is likely to wait, and that becomes concrete items: "
          "the missing vaccine, deworming, and food for the days ahead.", None),
         ("Donors sponsor something specific, not a vague total.", None)]},
     {"id": "checkout", "callout": "Simulated payment<br><span>invented sponsor, nothing is charged</span>", "lines": [
@@ -111,7 +114,7 @@ SHOTS = [
     {"id": "wizard", "callout": "Photo model: 21 MB<br><span>runs on the rescuer's device</span>", "lines": [
         ("Rescuers start a campaign right in the browser.", None),
         ("A photo model runs on the device itself. It flags the blurry photo and picks the better one as the cover.", None),
-        ("Then it predicts the wait and builds the budget.", None),
+        ("Then it predicts the waiting time and builds the budget.", None),
         ("We only give advice that held up when we compared listings by the same rescuer: "
          "a better cover photo, and no adoption fee.", None),
         ("A longer description did not help, so we don't claim it does.", None)]},
@@ -122,8 +125,8 @@ SHOTS = [
         ("Until Home catches re-uploads, even cropped, mirrored or with text added, and holds them for review.", None)]},
     {"id": "admin", "callout": None, "lines": [
         ("Held campaigns wait here for a person to check.", None),
-        ("Checkout has card-testing limits: of 20 rapid attempts, only one gets through.",
-         "Checkout has card-testing limits: of twenty rapid attempts, only one gets through.")]},
+        ("The checkout also limits card testing: of 20 rapid attempts, only one gets through.",
+         "The checkout also limits card testing: of twenty rapid attempts, only one gets through.")]},
     {"id": "lang", "callout": "RM41.60 cost / RM480 raised<br><span>per 1,000 users a month</span>", "lines": [
         ("The site works in Malay and Chinese.", None),
         ("Because the models run in the browser, inference costs nothing.", None),
@@ -137,24 +140,25 @@ LEAD, GAP, TAIL = 0.45, 0.28, 0.6     # seconds: before the first line, between 
 # ---------------------------------------------------------------- voice-over -------------------------------------------
 ENGINE = None
 try:
-    from kokoro import KPipeline  # noqa: E402
-    tts = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M")
-    SR, ENGINE = 24000, f"Kokoro-82M ({VOICE})"
+    from kokoro_onnx import Kokoro  # noqa: E402
+    rel = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+    log("kokoro-onnx imported; downloading model files")
+    for fn in ["kokoro-v1.0.onnx", "voices-v1.0.bin"]:
+        if not os.path.exists(f"{TTS_DIR}/{fn}"):
+            urllib.request.urlretrieve(rel + fn, f"{TTS_DIR}/{fn}")
+    log("model files ready")
+    kk = Kokoro(f"{TTS_DIR}/kokoro-v1.0.onnx", f"{TTS_DIR}/voices-v1.0.bin")
+    SR = kk.create("Test.", voice=VOICE, speed=1.0, lang="en-us")[1]
+    ENGINE = f"Kokoro-82M ({VOICE})"
 
     def raw_synth(text, speed):
-        parts = []
-        for r in tts(text, voice=VOICE, speed=speed):
-            x = r.audio if hasattr(r, "audio") else r[2]
-            if x is not None:
-                parts.append(x.detach().cpu().numpy() if hasattr(x, "detach") else np.asarray(x))
-        return np.concatenate(parts)
-    raw_synth("Test.", 1.0)
+        return np.asarray(kk.create(text, voice=VOICE, speed=speed, lang="en-us")[0])
 except Exception as e:                                          # fallback: Piper (MIT), en_US lessac high
     log("Kokoro unavailable:", repr(e)[:300])
     sh(f"{sys.executable} -m pip install -q piper-tts 2>&1 | tail -n 3")
-    sh(f"{sys.executable} -m piper.download_voices en_US-lessac-high --data-dir voices")
+    sh(f"{sys.executable} -m piper.download_voices en_US-lessac-high --data-dir {TTS_DIR}")
     from piper import PiperVoice, SynthesisConfig  # noqa: E402
-    pv = PiperVoice.load(glob.glob("voices/**/en_US-lessac-high.onnx", recursive=True)[0])
+    pv = PiperVoice.load(glob.glob(f"{TTS_DIR}/**/en_US-lessac-high.onnx", recursive=True)[0])
     SR, ENGINE = pv.config.sample_rate, "Piper (en_US-lessac-high)"
 
     def raw_synth(text, speed):
@@ -191,6 +195,25 @@ if total > MAX_VO_SECONDS:
     total = build_vo(speed)
     log(f"voice-over {total:.1f}s at speed {speed}")
 
+# check intelligibility: transcribe every line with Whisper (small.en, CPU) and keep expected vs heard
+try:
+    sh(f"{sys.executable} -m pip install -q faster-whisper 2>&1 | tail -n 2")
+    from faster_whisper import WhisperModel  # noqa: E402
+    from math import gcd  # noqa: E402
+    from scipy.signal import resample_poly  # noqa: E402
+    wm = WhisperModel("small.en", device="cpu", compute_type="int8", download_root="/tmp/whisper")
+    g = gcd(16000, SR)
+    qa = []
+    for s in SHOTS:
+        for (show, say), ln in zip(s["lines"], s["vo"]):
+            y16 = resample_poly(ln["audio"], 16000 // g, SR // g).astype(np.float32)
+            segs, _ = wm.transcribe(y16, language="en", beam_size=5)
+            qa.append({"expected": say or show, "heard": " ".join(x.text.strip() for x in segs)})
+    json.dump(qa, open("voice_check.json", "w"), indent=1)
+    log("voice check written:", len(qa), "lines")
+except Exception as e:
+    log("voice check skipped:", repr(e)[:300])
+
 # ---------------------------------------------------------------- page overlay -----------------------------------------
 OVERLAY_JS = r"""
 (() => {
@@ -220,13 +243,13 @@ OVERLAY_JS = r"""
   window.__sub = t => { mk(); const e = document.getElementById('__sub'); if (t) e.textContent = t; e.style.opacity = t ? 1 : 0; };
   window.__call = t => { mk(); const e = document.getElementById('__call'); if (t) { e.innerHTML = t; e.classList.add('on'); } else e.classList.remove('on'); };
   window.__fig = (src, label, ms) => new Promise(res => {
-    mk(); const f = document.createElement('div'); f.className = '__full'; f.id = '__fig';
+    mk(); document.getElementById('__cur').style.opacity = 0; const f = document.createElement('div'); f.className = '__full'; f.id = '__fig';
     f.innerHTML = `<div class="src">${label}</div><img alt="">`; document.body.appendChild(f);
     const img = f.querySelector('img');
     img.onload = () => setTimeout(() => { f.classList.add('on'); img.style.transitionDuration = ms + 'ms'; img.style.transform = 'scale(1.07)'; res(); }, 60);
     img.src = src; });
-  window.__figOff = () => { const f = document.getElementById('__fig'); if (f) { f.classList.remove('on'); setTimeout(() => f.remove(), 600); } };
-  window.__end = html => { mk(); const f = document.createElement('div'); f.className = '__full'; f.innerHTML = html;
+  window.__figOff = () => { document.getElementById('__cur').style.opacity = 1; const f = document.getElementById('__fig'); if (f) { f.classList.remove('on'); setTimeout(() => f.remove(), 600); } };
+  window.__end = html => { mk(); document.getElementById('__cur').style.opacity = 0; const f = document.createElement('div'); f.className = '__full'; f.innerHTML = html;
     document.body.appendChild(f); setTimeout(() => f.classList.add('on'), 40); };
   document.addEventListener('mousemove', e => { mk(); const c = document.getElementById('__cur'); if (c) { c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px'; } }, true);
   document.addEventListener('mousedown', () => document.getElementById('__cur')?.classList.add('down'), true);
@@ -297,8 +320,19 @@ async def click(sel, nth=0, pause=0.3):
     await page.mouse.up()
 
 
-async def callout(t):
+CALL_TASK = [None]
+
+
+async def callout(t, hold=7.0):
+    if CALL_TASK[0]:
+        CALL_TASK[0].cancel()
+        CALL_TASK[0] = None
     await page.evaluate("t => window.__call(t)", t)
+    if t:
+        async def later():
+            await asyncio.sleep(hold)
+            await page.evaluate("window.__call(null)")
+        CALL_TASK[0] = asyncio.create_task(later())
 
 
 def data_url(path):
@@ -413,7 +447,10 @@ async def a_admin(s):
         await callout(f"20 card-testing attempts<br><span>{n[0]} charged · {n[1]} declined by the bank · {n[2]} blocked by our rules</span>")
         if n[0] != 1:
             REPORT["errors"].append(f"voice-over says one gets through, page says {n[0]}")
-    await reveal("#attackOut", "center", 800)
+    await scroll_to(0, 900)
+    await hover(".grid .card:nth-child(3)", 700)
+    await asyncio.sleep(1.6)
+    await reveal("#attackOut", "center", 900)
 
 
 async def a_lang(s):
@@ -422,15 +459,16 @@ async def a_lang(s):
     await page.wait_for_selector(".pet-card")
     await hover("#lang", 600)
     await page.select_option("#lang", "ms")
-    await asyncio.sleep(2.4)
+    await asyncio.sleep(1.7)
     await page.select_option("#lang", "zh")
-    await asyncio.sleep(2.4)
+    await asyncio.sleep(1.7)
     await page.select_option("#lang", "en")
-    await asyncio.sleep(0.5)
+    await asyncio.sleep(0.3)
     await callout(s["callout"])
     await click("a[href='#/costs']")
     await page.wait_for_selector("#cout .card")
     await hover("#cout .card", 700)
+    await asyncio.sleep(2.5)
 
 
 async def a_end(s):
@@ -473,7 +511,12 @@ async def main():
     global page
     from playwright.async_api import async_playwright
     async with async_playwright() as pw:
-        br = await pw.chromium.launch(args=["--font-render-hinting=none", "--disable-features=Translate"])
+        args = ["--font-render-hinting=none", "--disable-features=Translate", "--force-device-scale-factor=1.5"]
+        try:
+            br = await pw.chromium.launch(channel="chromium", args=args)      # new headless: screencast at device pixels
+        except Exception as e:
+            log("channel chromium unavailable:", repr(e)[:200])
+            br = await pw.chromium.launch(args=args)
         ctx = await br.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=1.5,
                                    locale="en-GB", timezone_id="Asia/Kuala_Lumpur")
         await ctx.add_init_script(OVERLAY_JS)
@@ -594,7 +637,7 @@ REPORT.update({"duration_s": round(dur, 2), "frames": len(frames), "ffprobe": js
                           "voice": round(s["vo_end"] - LEAD, 2)} for s in SHOTS]})
 json.dump(REPORT, open("report.json", "w"), indent=1)
 log(json.dumps(REPORT)[:1500])
-for d in ["frames", "inputs"]:
+for d in ["frames", "inputs", "voices"]:
     subprocess.run(["rm", "-rf", d])
 os.remove("vo.wav")
 log("done")
