@@ -34,7 +34,7 @@ Observational data cannot show that sponsorship *causes* faster adoption or bett
    and half later. Compare money raised, care funded and days to adoption. Same idea as Karlan & List (2007), who
    measured matching by randomising it.
 2. **Photo-coach A/B test.** Show photo tips to a random half of new listings. Measure cover appeal and time to adoption.
-3. **Monitored metrics:** share of match money reaching animals that wait 100+ days (replay estimate: 75% vs 33% at random),
+3. **Monitored metrics:** share of match money reaching animals that wait 100+ days (replay estimate: 76% vs 33% at random),
    review-queue time, payout time, fraud rate, cost per RM raised.
 
 ## 5. Money and compliance

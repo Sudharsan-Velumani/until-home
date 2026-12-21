@@ -1,5 +1,5 @@
 import * as store from "./store.js?v=72d90a84";
-import { assess, needScore, riskPercentile, loadWaitModel, getLabels, predictWait } from "./assess.js?v=32d741ea";
+import { assess, needScore, riskPercentile, loadWaitModel, getLabels, predictWait } from "./assess.js?v=8628a43b";
 import { analysePhoto, photoTips, loadPhotoModel, cosine, EMBED_MATCH } from "./photo.js?v=6b2d1d48";
 import { hamming, PHASH_MATCH_MAX_DISTANCE } from "./phash.js?v=0c70a70a";
 import { careBudget, goalCheck } from "./budget.js?v=32b1b41b";
@@ -290,7 +290,8 @@ async function newCampaign() {
 // Advice uses only what held up when comparing listings by the SAME rescuer (rescuer fixed effects,
 // 11,210 listings; see impact_analysis.py): photo appeal, having a photo at all, and the adoption fee. Longer descriptions
 // and vaccination showed no reliable link with wait time within rescuers, so we do not promise it.
-const EVIDENCE = { appealPer10: 7.4, appealPer10Se: 0.8, noPhoto: 10.3, noPhotoSe: 4.2, fee: 5.5, feeSe: 2.0 };
+// within-rescuer estimates and standard errors from the competition notebook (section 4)
+const EVIDENCE = { appealPer10: 7.4, appealPer10Se: 0.786, noPhoto: 10.2, noPhotoSe: 4.23, fee: 5.5, feeSe: 1.971 };
 async function whatIf(pet, listings, appeal, base) {
   const out = [], ci = se => (1.96 * se).toFixed(se < 1 ? 1 : 0);
   if (appeal == null) out.push(`<li>${t("wi.photo", { pp: EVIDENCE.noPhoto, ci: ci(EVIDENCE.noPhotoSe) })}</li>`);
@@ -365,14 +366,14 @@ function admin() {
 function how() {
   view.innerHTML = `<h1>How it works</h1>
   <p>Until Home is a fundraising add-on for PetFinder.my listings. Three small models run inside the visitor's browser, so hosting is a static website and inference costs nothing.</p>
-  <h2>1. Wait model</h2><p>Gradient-boosted trees trained on 14,993 PetFinder.my Adoption Prediction profiles predict the chance of each adoption-speed band from the listing fields and the cover photo's predicted appeal. Validated on rescuers the model never saw (5-fold, grouped by rescuer): AUC 0.80 for "not adopted within 100 days", quadratic weighted kappa 0.43, well calibrated.</p>
-  <h2>2. Photo model</h2><p>DINOv2 ViT-S/14 (Apache-2.0) with linear heads, int8, 21 MB: predicted appeal (trained on 9,912 Pawpularity photos; RMSE 17.6 vs 20.6 for the mean), 12 photo-quality checks, cat/dog. Listings whose cover photo is in the lowest fifth of predicted appeal went unadopted after 100 days 42% of the time, against 13% for the top fifth.</p>
-  <h2>3. Duplicate-photo check</h2><p>Perceptual hash plus image-embedding similarity against every campaign photo. On 72,776 PetFinder photos, 1.8% of pets shared an identical photo with another rescuer's listing. The embedding catches 97% of 10% crops and 98% of mirrored copies that the hash misses, at 5 false matches per million unrelated pairs.</p>
+  <h2>1. Wait model</h2><p>Gradient-boosted trees trained on 14,993 PetFinder.my Adoption Prediction profiles predict the chance of each adoption-speed band from the listing fields and the cover photo's predicted appeal. Validated on rescuers the model never saw (5-fold, grouped by rescuer): AUC 0.79 for "not adopted within 100 days", quadratic weighted kappa 0.43, well calibrated.</p>
+  <h2>2. Photo model</h2><p>DINOv2 ViT-S/14 (Apache-2.0) with linear heads, int8, 21 MB: predicted appeal (trained on 9,912 Pawpularity photos; RMSE 17.8 vs 20.6 for the mean), 12 photo-quality checks, cat/dog. Listings whose cover photo is in the lowest fifth of predicted appeal went unadopted after 100 days 42% of the time, against 13% for the top fifth.</p>
+  <h2>3. Duplicate-photo check</h2><p>Perceptual hash plus image-embedding similarity against every campaign photo. On 72,776 PetFinder photos, 1.8% of pets shared an identical photo with another rescuer's listing. The embedding still matches 97% of 10% crops and 98% of mirrored copies, edits that defeat the hash, at 5 false matches per million unrelated pairs.</p>
   <h2>Why steer the sponsor money</h2><p>In the 14,993 past listings, the 28% of animals still waiting after 100 days account for 62% of all food-and-care costs
   (about RM1,000 per listing against RM370 for animals adopted within a week). We replayed those listings with a sponsor pool worth 10% of all care budgets:
-  given out in our model's order (predictions made without seeing the outcome), <b>75%</b>
-  (71%-79%) of the money reached animals that really waited 100+ days, against 33% in random order and
-  13% when the most appealing photos are funded first, which is where donors' attention naturally goes.</p>
+  given out in our model's order (predictions made without seeing the outcome), <b>76%</b>
+  (71%-80%) of the money reached animals that really waited 100+ days, against 33% in random order and
+  12% when the most appealing photos are funded first, which is where donors' attention naturally goes.</p>
   <h2>Budget</h2><p>Missing vaccination, deworming and sterilisation come from the listing's health fields; daily food and care cost x the expected days in care within the first 100 days. Prices: SPCA Selangor and government clinic fees and Malaysian pet-cost guides (see source code).</p>
   <h2>Safety</h2><p>Minimum gift RM${RULES.minAmount}, per-device attempt and decline limits (card-testing defence), sponsor matching only for animals with a predicted long wait, payouts against vet receipts, review queue for reused photos and goals far above the estimate.</p>
   <p class="small muted">Predictions describe patterns in past listings; they are not promises about any individual animal.</p>`;

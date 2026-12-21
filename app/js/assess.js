@@ -8,7 +8,7 @@ let waitModel = null, labels = null;
 export async function loadWaitModel() {
   if (!waitModel) {
     const [m, l] = await Promise.all([
-      fetch(new URL("../models/wait_model.json?v=4ed02dfc", import.meta.url)).then(r => r.json()),
+      fetch(new URL("../models/wait_model.json?v=34535ee0", import.meta.url)).then(r => r.json()),
       fetch(new URL("../models/labels.json?v=ea49115f", import.meta.url)).then(r => r.json())]);
     waitModel = m; labels = l;
   }

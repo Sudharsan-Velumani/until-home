@@ -12,8 +12,8 @@ An entry to the [PetFinder.my AI Fur Good](https://www.kaggle.com/competitions/p
 2. **Care budget.** The prediction becomes itemised needs: missing vaccination, deworming and sterilisation at public Malaysian clinic
    prices, plus food and care per expected day. Donors sponsor single days or items.
 3. **Steered matching.** A sponsor's 1:1 match goes to animals with a high predicted risk of a long wait. In a replay of past listings,
-   75% of a pool worth 10% of all care budgets reached animals that really waited 100+ days. Random order reached 33%, and funding
-   the most appealing photos first reached 13%.
+   76% of a pool worth 10% of all care budgets reached animals that really waited 100+ days. Random order reached 33%, and funding
+   the most appealing photos first reached 12%.
 4. **Photo coach.** A DINOv2-based photo model (int8 ONNX, 21 MB) scores cover-photo appeal and 12 quality checks in the browser.
    Comparing listings by the same rescuer, each +10 points of appeal went with 7 points lower risk of a 100+ day wait. Description
    length and vaccination showed no reliable effect, so the app does not claim they help.
@@ -30,7 +30,7 @@ How PetFinder.my would operate it, including a randomised rollout to measure the
 | `app/` | The web app (plain HTML/CSS/JS modules, no build step). Deployed to GitHub Pages by `.github/workflows/pages.yml` |
 | `app/models/` | `wait_model.json` (LightGBM trees as JSON), `photo_int8.onnx`, `labels.json`, precomputed demo-photo results |
 | `src/` | Data science: photo backbone benchmark, duplicate search, photo-model export, wait model, impact analyses |
-| `notebook/` | Builds the competition notebook that reproduces every number |
+| `notebook/` | Builds the competition notebook: it reproduces every number and exports `app/models/wait_model.json` (same SHA-1) |
 | `kernels/build_nb.py` | Wraps scripts into Kaggle notebooks (all training ran on Kaggle's free CPU/GPU) |
 | `tests/`, `tests_browser/` | Parity tests: the JavaScript ports match Python/LightGBM/PyTorch |
 | `tools/` | `dev_server.py` (local server without caching), `stamp.py` (content-hash cache-busting; run after editing `app/`) |

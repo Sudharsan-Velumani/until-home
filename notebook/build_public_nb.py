@@ -37,6 +37,8 @@ plt.rcParams.update({"figure.dpi": 110, "axes.spines.top": False, "axes.spines.r
                      "grid.color": "#e5e7eb", "grid.linewidth": 0.6, "axes.axisbelow": True, "font.size": 10})
 ACCENT, GREY, INK = "#c2410c", "#9ca3af", "#1f2328"
 os.makedirs("figures", exist_ok=True)
+import logging   # route LightGBM's native log through Python and hide its harmless note that breed/state codes are sparse integers
+_lgb_log = logging.getLogger("lightgbm_native"); _lgb_log.setLevel(logging.WARNING); lgb.register_logger(_lgb_log)
 def show(name):
     plt.tight_layout(); plt.savefig(f"figures/{name}.png", dpi=150); plt.show()
 
@@ -130,10 +132,10 @@ code(r"""
 rows = []
 for f in [find_file("photo_bench.json")] + glob.glob("/kaggle/input/**/photo_bench.json", recursive=True)[1:]:
     for k, v in json.load(open(f)).items():
-        rows.append({"backbone": k.split(".")[0], "params (M)": v["params_M"], "appeal RMSE (SVR)": round(v["pawpularity"]["rmse_svr"], 2),
+        rows.append({"backbone": k.split(".")[0], "params (M)": v["params_M"], "appeal RMSE (ridge, deployed)": round(v["pawpularity"]["rmse_ridge"], 2), "appeal RMSE (SVR)": round(v["pawpularity"]["rmse_svr"], 2),
                      "mean flag AUC": round(np.mean(list(v["flags_auc"].values())), 3), "species acc": round(v["species"]["head_acc_grouped"], 3)})
 print("Mean-prediction baseline RMSE: 20.59")
-display(pd.DataFrame(rows).drop_duplicates("backbone").sort_values("appeal RMSE (SVR)").reset_index(drop=True))
+display(pd.DataFrame(rows).drop_duplicates("backbone").sort_values("appeal RMSE (ridge, deployed)").reset_index(drop=True))
 tr["appeal"] = tr.PetID.map(pf.photo_appeal)
 q = pd.qcut(tr.appeal, 5, labels=False)
 by_q = pd.Series(long_).groupby(q.values).mean() * 100
@@ -179,7 +181,7 @@ params = dict(objective="multiclass", num_class=5, learning_rate=0.03, num_leave
 def oof_pred(cols):
     o = np.zeros((len(X), 5))
     for a, b in folds:
-        m = lgb.train(params, lgb.Dataset(X.iloc[a][cols], y[a], categorical_feature=[c for c in CAT if c in cols]), 110)
+        m = lgb.train(params, lgb.Dataset(X.iloc[a][cols], y[a], categorical_feature=[c for c in CAT if c in cols], params={"verbose": -1}), 110)
         o[b] = m.predict(X.iloc[b][cols])
     return o
 def qwk(o):
@@ -310,9 +312,52 @@ print("Embedding duplicate check (int8 model), cosine threshold 0.85:", json.dum
 """)
 
 md(r"""
-## 7. In the browser
-- Wait model: 550 trees exported as compact JSON (1.5 MB, 0.3 MB gzipped), evaluated in JavaScript. JS vs LightGBM predictions on 500 rows:
-  max difference 1.1e-16.
+## 7. The model files the app runs
+The final wait model is trained here on all 14,993 labelled listings with the same features and settings, using cover-photo appeal
+from the same int8 photo model the browser runs (so the inputs at training time and in the app are computed the same way).
+It is written as the compact JSON the app loads; `app/models/wait_model.json` in the repository is this file (compare the SHA-1).
+The last cell prints every number quoted in the app, the write-up and the video, so each claim can be checked against this run.
+""")
+
+code(r"""
+import hashlib, gzip
+final = lgb.train(params, lgb.Dataset(X, y, categorical_feature=CAT, params={"verbose": -1}), 110)
+def slim(n):
+    if "leaf_value" in n: return {"v": n["leaf_value"]}
+    node = {"f": n["split_feature"], "l": slim(n["left_child"]), "r": slim(n["right_child"]), "dl": n["default_left"], "mt": n["missing_type"]}
+    if n["decision_type"] == "==": node["cats"] = [int(c) for c in str(n["threshold"]).split("||")]
+    else: node["t"] = n["threshold"]
+    return node
+wm = {"features": list(X.columns), "num_class": 5, "trees": [slim(t["tree_structure"]) for t in final.dump_model()["tree_info"]],
+      "classes": ["same day", "1-7 days", "8-30 days", "31-90 days", "not adopted within 100 days"]}
+os.makedirs("model", exist_ok=True)
+wm_s = json.dumps(wm, separators=(",", ":")); open("model/wait_model.json", "w").write(wm_s); final.save_model("model/wait_model.txt")
+print(f"wait_model.json: {len(wm['trees'])} trees, {len(wm_s)/1e6:.2f} MB ({len(gzip.compress(wm_s.encode()))/1e6:.2f} MB gzipped), "
+      f"SHA-1 {hashlib.sha1(wm_s.encode()).hexdigest()}")
+""")
+
+code(r"""
+wr = tab.set_index("lever"); top = cal.iloc[-1]; ar = alloc_tab.iloc[1]
+numbers = {
+  "listings": len(tr), "rescuers": int(tr.RescuerID.nunique()), "animals": int(tr.Quantity.sum()),
+  "cost_total_RM_M": round((care.sum() + vet.sum()) / 1e6, 2), "care_RM_M": round(care.sum() / 1e6, 2), "vet_RM_M": round(vet.sum() / 1e6, 2),
+  "long_share_listings": round(share_listings[4], 3), "long_share_care": round(share_care[4], 3),
+  "wait_auc": round(roc_auc_score(long_, plong), 3), "wait_auc_ci": [round(np.percentile(boots, 2.5), 3), round(np.percentile(boots, 97.5), 3)],
+  "wait_qwk": round(res[-1][2], 3), "wait_logloss": round(res[-1][1], 3),
+  "top_decile_pred_obs": [round(top.pred, 3), round(top.obs, 3)],
+  "risk_decile_edges": [round(v, 3) for v in np.quantile(plong, np.arange(0.1, 1.0, 0.1))],
+  "appeal_quintile_long_pct": [round(v, 1) for v in by_q.values],
+  "within_rescuer_pp_ci95": {k: [round(wr.loc[k, "within rescuer"], 2), round(1.96 * wr.loc[k, "within_se"], 2)] for k in ["photo appeal +10", "no photo", "fee charged"]},
+  "within_rescuer_n": [len(sub), int(sub.RescuerID.nunique())],
+  "replay_10pct": {"our model": round(ar["our model"], 3), "random": round(ar["random"], 3), "most appealing first": round(ar["most appealing first"], 3), "our model 95% CI": ar["our model 95% CI"]},
+  "dup_pets_share": round(p4["share_of_pets_in_cross_rescuer_pairs"], 4),
+}
+print(json.dumps(numbers, indent=1))
+""")
+
+md(r"""
+## 8. In the browser
+- Wait model: the JSON trees above, evaluated in JavaScript; the repository's parity test checks JS against LightGBM to 1e-6.
 - Photo model: int8 ONNX, 21.4 MB, about 230 ms per photo on one thread with onnxruntime-web; appeal within about 2 points of PyTorch.
 - Photo analysis runs once, when a rescuer creates a campaign. Donors download about 1.1 MB.
 - Cost: running costs are about 9% of funds raised in our default scenario, mostly payment fees and staff time; inference is free
@@ -333,7 +378,7 @@ def build(out_dir="kernels/until-home", slug="until-home"):
                "language": "python", "kernel_type": "notebook", "is_private": True, "enable_gpu": False, "enable_internet": True,
                "dataset_sources": [], "competition_sources": ["petfinder-ai-fur-good"],
                "kernel_sources": ["sudharsanvelumani/until-home-photo-model", "sudharsanvelumani/until-home-duplicate-photos",
-                                  "sudharsanvelumani/pf-photo-a", "sudharsanvelumani/pf-photo-b"], "model_sources": []},
+                                  "sudharsanvelumani/until-home-backbones-a", "sudharsanvelumani/until-home-backbones-b"], "model_sources": []},
               open(f"{out_dir}/kernel-metadata.json", "w"), indent=2)
     print("built", out_dir, len(CELLS), "cells")
 
